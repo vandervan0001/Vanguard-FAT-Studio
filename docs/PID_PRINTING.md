@@ -4,6 +4,8 @@ Dans **Échanges P&ID > Mise en page**, préparer le cartouche du projet : entre
 
 Les champs **Dessiné par**, **Vérifié par** et **Approuvé par** sont des mentions déclarées par l'utilisateur. Ils restent vides par défaut ; le banc ne produit ni signature ni visa vérifié. Le statut initial est **Brouillon**. La date d'émission ne change pas automatiquement à chaque téléchargement et l'indice n'est jamais incrémenté sans action de l'utilisateur. Ces informations sont distinctes du verdict FAT.
 
+La langue FR/EN choisie dans l'interface s'applique à l'aperçu et aux libellés imprimés des exports. Les champs renseignés, repères et documents sources conservent leur texte. Le choix de langue reste une préférence d'affichage ; il n'est pas ajouté au projet ni aux données natives du plan. L'API accepte `?language=en` pour l'aperçu et l'export (`fr` par défaut). Le [guide utilisateur anglais](USER_GUIDE.en.md) décrit le parcours.
+
 ## Préparer, prévisualiser et enregistrer
 
 L'aperçu utilise la géométrie du projet enregistré et les valeurs du cartouche en préparation. Il n'applique aucune modification au procédé, aux associations PLC ou à l'essai. Enregistrer les modifications de géométrie avant de les attendre dans cet aperçu.

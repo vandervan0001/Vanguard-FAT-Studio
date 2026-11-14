@@ -7,7 +7,9 @@ from setuptools.command.build_py import build_py
 from setuptools.command.sdist import sdist
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from public_distribution import ROOT, check_content, is_allowed, load_policy, selected_files  # noqa: E402
+from public_distribution import (  # noqa: E402
+    ROOT, check_content, checked_file, is_allowed, load_policy, selected_files, validate_source_payload,
+)
 
 
 class PublicBuildPy(build_py):
@@ -15,13 +17,18 @@ class PublicBuildPy(build_py):
         selected_files(ROOT, "wheel")
         super().run()
         policy = load_policy(ROOT)
-        for path in Path(self.build_lib).rglob("*"):
+        build_root = Path(self.build_lib).resolve()
+        payload = {}
+        for path in build_root.rglob("*"):
             if not path.is_file():
                 continue
-            name = path.relative_to(self.build_lib).as_posix()
+            name = path.relative_to(build_root).as_posix()
             if not is_allowed(name, policy["wheel_files"], policy.get("wheel_patterns", [])):
                 raise ValueError("Unexpected cached build payload: " + name)
-            check_content(name, path.read_bytes())
+            content = checked_file(build_root, name).read_bytes()
+            check_content(name, content)
+            payload[name] = content
+        validate_source_payload(ROOT, payload)
 
 
 class PublicSdist(sdist):

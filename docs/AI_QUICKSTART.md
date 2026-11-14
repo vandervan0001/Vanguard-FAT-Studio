@@ -1,5 +1,7 @@
 # Piloter Vanguard FAT Studio avec votre IA
 
+Français · [English](AI_QUICKSTART.en.md)
+
 Votre assistant peut préparer un projet, lire les valeurs, lancer une séquence de démonstration et exporter ses preuves par le client local. **Aucune clé API de modèle n’est demandée par Vanguard FAT Studio.** Utilisez votre propre client et votre accès habituel au modèle. Le logiciel n’embarque ni modèle ni conversation en langage naturel ; les commandes passent par son API locale.
 
 Le client doit pouvoir lire le dossier et exécuter Python ou des requêtes HTTP sur le poste. Sans cet accès, il peut préparer des fichiers et des commandes, mais pas constater leur exécution. Les données transmises à un modèle hébergé peuvent quitter le poste selon votre client et sa configuration.

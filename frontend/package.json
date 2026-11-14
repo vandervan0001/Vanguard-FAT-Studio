@@ -5,11 +5,14 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "prebuild": "node scripts/clean-dist.mjs",
+    "prebuild": "npm run check:i18n && node scripts/clean-dist.mjs",
     "build": "tsc -b && vite build",
     "typecheck": "tsc --noEmit",
+    "pretest": "npm run test:i18n",
     "test": "playwright test",
     "test:e2e": "playwright test workbench.spec.ts",
+    "check:i18n": "node scripts/check-i18n.mjs",
+    "test:i18n": "node --test scripts/check-i18n.test.mjs",
     "preview": "vite preview --host 127.0.0.1"
   },
   "dependencies": {

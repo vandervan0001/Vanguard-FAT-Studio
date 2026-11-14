@@ -18,6 +18,51 @@ FONT_BOLD = "VanguardPidGeistBold"
 _FONT_LOCK = threading.Lock()
 _STATUS = {"draft": "BROUILLON", "for_review": "POUR REVUE", "for_information": "POUR INFORMATION",
            "for_construction": "POUR CONSTRUCTION", "as_built": "TEL QUE CONSTRUIT"}
+_PRINT_EN = {
+    "ENTREPRISE": "COMPANY", "CLIENT": "CLIENT", "TITRE DU PLAN": "DRAWING TITLE",
+    "RÉFÉRENCE PROJET": "PROJECT REFERENCE", "SITE": "SITE", "UNITÉ / INSTALLATION": "UNIT / INSTALLATION",
+    "NUMÉRO DE DOCUMENT": "DOCUMENT NUMBER", "RÉVISION": "REVISION", "DATE D'ÉMISSION": "ISSUE DATE",
+    "DESSINÉ PAR": "DRAWN BY", "VÉRIFIÉ PAR": "CHECKED BY", "APPROUVÉ PAR": "APPROVED BY",
+    "STATUT": "STATUS", "FOLIO": "SHEET", "FORMAT": "FORMAT", "ÉCHELLE": "SCALE",
+    "SANS ÉCHELLE": "NOT TO SCALE", "Non renseigné": "Unspecified",
+    "BROUILLON": "DRAFT", "POUR REVUE": "FOR REVIEW", "POUR INFORMATION": "FOR INFORMATION",
+    "POUR CONSTRUCTION": "FOR CONSTRUCTION", "TEL QUE CONSTRUIT": "AS BUILT",
+    "HISTORIQUE DES RÉVISIONS": "REVISION HISTORY", "RÉV.": "REV.", "DATE": "DATE",
+    "DESCRIPTION": "DESCRIPTION", "DESSINÉ": "DRAWN", "VÉRIFIÉ": "CHECKED", "APPROUVÉ": "APPROVED",
+    "NOTES": "NOTES", "LÉGENDE DES TRACÉS": "LINE LEGEND", "Liaison déclarée": "Declared connection",
+    "Liaison proposée, à revoir": "Proposed connection, review required",
+    "Implantation schématique, sans échelle": "Schematic layout, not to scale",
+    "CAO : 1 unité = 1 mm sur feuille": "CAD: 1 unit = 1 mm on sheet",
+    "SERVICES : CONVENTION DU PROJET": "SERVICES: PROJECT CONVENTION",
+    "Service non renseigné": "Service unspecified", "Départ froid": "Cold supply", "Retour froid": "Cold return",
+    "Départ chaud": "Hot supply", "Retour chaud": "Hot return", "Vapeur": "Steam", "Condensats": "Condensate",
+    "Eau de refroidissement": "Cooling water", "Air instruments": "Instrument air", "Fluide de procédé": "Process fluid",
+    "Aucun équipement dans le dessin enregistré": "No equipment in the saved drawing",
+    "Cartouche, révisions et notes trop chargés pour ce format ; choisir une feuille plus grande ou alléger les textes.":
+        "Title block, revisions and notes are too large for this format; choose a larger sheet or reduce the text.",
+    "Densité du dessin élevée : symboles réduits, textes gardés lisibles ; choisir un format plus grand ou répartir les équipements sur plusieurs folios.":
+        "Dense drawing: symbols reduced, text kept readable; choose a larger format or distribute equipment across several sheets.",
+    "Zone de dessin réduite par les métadonnées ; choisir un format plus grand.":
+        "Drawing area reduced by metadata; choose a larger format.",
+    "Libellé trop long pour la zone de dessin ; choisir un format plus grand.":
+        "Label too long for the drawing area; choose a larger format.",
+    "Un libellé du dessin dépasse la largeur imprimable ; choisir un format plus grand ou raccourcir le nom affiché.":
+        "A drawing label exceeds the printable width; choose a larger format or shorten the displayed name.",
+    "Certains libellés de liaisons sont proches des conduites ; revoir leur disposition ou choisir un format plus grand.":
+        "Some connection labels are close to pipes; review their placement or choose a larger format.",
+    "Certains libellés sont proches des conduites ; revoir leur disposition ou choisir un format plus grand.":
+        "Some labels are close to pipes; review their placement or choose a larger format.",
+    "DENSITÉ : VÉRIFIER LA LISIBILITÉ OU CHOISIR UN FORMAT PLUS GRAND":
+        "DENSITY: CHECK READABILITY OR CHOOSE A LARGER FORMAT",
+    "P&ID · Vanguard FAT Studio · dessin documentaire": "P&ID · Vanguard FAT Studio · documentary drawing",
+    "Aucune association PLC ni validation FAT humaine dans cet export.": "No PLC binding or human FAT validation in this export.",
+    " Source : ": " Source: ", "Révision ": "Revision ",
+}
+
+
+def sheet_text(source: str, language: str = "fr") -> str:
+    """Translate explicitly selected print labels, never arbitrary drawing data."""
+    return _PRINT_EN.get(source, source) if language == "en" else source
 
 
 def register_fonts():
@@ -134,7 +179,7 @@ def _caption(original, shape, scale, dx, dy, plot, pipe_segments):
     return None
 
 
-def sheet_scene(document, legacy_shapes) -> SheetScene:
+def sheet_scene(document, legacy_shapes, language="fr") -> SheetScene:
     """Create one editable folio. Source coordinates are schematic, not lengths."""
     settings = document.drawing
     compact = settings.layout_style == "compact"
@@ -158,25 +203,25 @@ def sheet_scene(document, legacy_shapes) -> SheetScene:
 
     # Measure the title block before placing it. Values keep fixed physical type.
     fields = [
-        [("ENTREPRISE", settings.company, 90, 3.0), ("CLIENT", settings.client, 90, 3.0)],
-        [("TITRE DU PLAN", settings.drawing_title or document.title, 180, 3.5)],
-        [("RÉFÉRENCE PROJET", settings.project_reference, 60, 2.5),
-         ("SITE", settings.site, 60, 2.5), ("UNITÉ / INSTALLATION", settings.unit, 60, 2.5)],
-        [("NUMÉRO DE DOCUMENT", settings.document_number, 90, 3.5),
-         ("RÉVISION", settings.revision, 30, 3.5), ("DATE D'ÉMISSION", settings.issue_date, 60, 2.5)],
-        [("DESSINÉ PAR", settings.drawn_by, 60, 2.5), ("VÉRIFIÉ PAR", settings.checked_by, 60, 2.5),
-         ("APPROUVÉ PAR", settings.approved_by, 60, 2.5)],
-        [("STATUT", _STATUS[settings.status], 75, 2.7),
-         ("FOLIO", f"{settings.sheet_number} / {settings.sheet_total}", 30, 2.7),
-         ("FORMAT", settings.paper_size + (" / P" if settings.orientation == "portrait" else " / L"), 30, 2.7),
-         ("ÉCHELLE", "SANS ÉCHELLE", 45, 2.7)],
+        [(sheet_text("ENTREPRISE", language), settings.company, 90, 3.0), (sheet_text("CLIENT", language), settings.client, 90, 3.0)],
+        [(sheet_text("TITRE DU PLAN", language), settings.drawing_title or document.title, 180, 3.5)],
+        [(sheet_text("RÉFÉRENCE PROJET", language), settings.project_reference, 60, 2.5),
+         (sheet_text("SITE", language), settings.site, 60, 2.5), (sheet_text("UNITÉ / INSTALLATION", language), settings.unit, 60, 2.5)],
+        [(sheet_text("NUMÉRO DE DOCUMENT", language), settings.document_number, 90, 3.5),
+         (sheet_text("RÉVISION", language), settings.revision, 30, 3.5), (sheet_text("DATE D'ÉMISSION", language), settings.issue_date, 60, 2.5)],
+        [(sheet_text("DESSINÉ PAR", language), settings.drawn_by, 60, 2.5), (sheet_text("VÉRIFIÉ PAR", language), settings.checked_by, 60, 2.5),
+         (sheet_text("APPROUVÉ PAR", language), settings.approved_by, 60, 2.5)],
+        [(sheet_text("STATUT", language), sheet_text(_STATUS[settings.status], language), 75, 2.7),
+         (sheet_text("FOLIO", language), f"{settings.sheet_number} / {settings.sheet_total}", 30, 2.7),
+         (sheet_text("FORMAT", language), settings.paper_size + (" / P" if settings.orientation == "portrait" else " / L"), 30, 2.7),
+         (sheet_text("ÉCHELLE", language), sheet_text("SANS ÉCHELLE", language), 45, 2.7)],
     ]
     if compact:
         fields = [[(label, value, cell_width, min(size, 3.0 if index in (1, 3) else 2.5))
                    for label, value, cell_width, size in row] for index, row in enumerate(fields)]
     rows = []
     for index, fields_in_row in enumerate(fields):
-        cells = [(label, wrap_text(value or "Non renseigné", cell_width - 4, size, bold=index in (1, 3)),
+        cells = [(label, wrap_text(value or sheet_text("Non renseigné", language), cell_width - 4, size, bold=index in (1, 3)),
                   cell_width, size) for label, value, cell_width, size in fields_in_row]
         row_height = (max(5 + len(lines) * size * 1.2 for _, lines, _, size in cells) if compact
                       else max(4.6 + len(lines) * size * 1.3 for _, lines, _, size in cells) + 3)
@@ -206,7 +251,7 @@ def sheet_scene(document, legacy_shapes) -> SheetScene:
     annotations_height = notes_height + legend_height + (3 if notes_height and legend_height else 0)
     reserve = max(right_height, annotations_height) if side_by_side else right_height + annotations_height + (4 if annotations_height else 0)
     if bottom - reserve - top < 35:
-        raise ValueError("Cartouche, révisions et notes trop chargés pour ce format ; choisir une feuille plus grande ou alléger les textes.")
+        raise ValueError(sheet_text("Cartouche, révisions et notes trop chargés pour ce format ; choisir une feuille plus grande ou alléger les textes.", language))
     title_top = bottom - title_height
     rev_top = title_top - (2 if compact else 3) - revision_height
 
@@ -240,8 +285,8 @@ def sheet_scene(document, legacy_shapes) -> SheetScene:
                 text(x + 2, baseline, value, size, bold=bold)
             x += cell_width
         y += row_height
-    text(block_left + 1, rev_top + (3 if compact else 3.8), "HISTORIQUE DES RÉVISIONS", 2.5 if compact else 2.7, "PID_REVISIONS", bold=True)
-    headers = ["RÉV.", "DATE", "DESCRIPTION", "DESSINÉ", "VÉRIFIÉ", "APPROUVÉ"]
+    text(block_left + 1, rev_top + (3 if compact else 3.8), sheet_text("HISTORIQUE DES RÉVISIONS", language), 2.5 if compact else 2.7, "PID_REVISIONS", bold=True)
+    headers = [sheet_text("RÉV.", language), sheet_text("DATE", language), sheet_text("DESCRIPTION", language), sheet_text("DESSINÉ", language), sheet_text("VÉRIFIÉ", language), sheet_text("APPROUVÉ", language)]
     x = block_left
     for header, cell_width in zip(headers, revision_widths, strict=True):
         header_top, header_height = (4, 6) if compact else (5, 7)
@@ -261,34 +306,34 @@ def sheet_scene(document, legacy_shapes) -> SheetScene:
     annotation_top = bottom - reserve if side_by_side else rev_top - annotations_height - 4
     y = annotation_top
     if notes_lines:
-        text(left + 2, y + 4, "NOTES", 2.7, bold=True)
+        text(left + 2, y + 4, sheet_text("NOTES", language), 2.7, bold=True)
         for index, value in enumerate(notes_lines):
             text(left + 2, y + 8 + index * 3.3, value)
         y += notes_height + 3
     if settings.show_legend:
-        text(left + 2, y + 4, "LÉGENDE DES TRACÉS", 2.7, bold=True)
+        text(left + 2, y + 4, sheet_text("LÉGENDE DES TRACÉS", language), 2.7, bold=True)
         line([(left + 2, y + 9), (left + 13, y + 9)], weight=.35)
-        text(left + 16, y + 10, "Liaison déclarée", 2.3)
+        text(left + 16, y + 10, sheet_text("Liaison déclarée", language), 2.3)
         line([(left + 2, y + 15), (left + 13, y + 15)], weight=.18, dash=True)
-        text(left + 16, y + 16, "Liaison proposée, à revoir", 2.3)
-        text(left + 2, y + 22, "Implantation schématique, sans échelle", 2.3)
-        text(left + 2, y + 27, "CAO : 1 unité = 1 mm sur feuille", 2.3)
+        text(left + 16, y + 16, sheet_text("Liaison proposée, à revoir", language), 2.3)
+        text(left + 2, y + 22, sheet_text("Implantation schématique, sans échelle", language), 2.3)
+        text(left + 2, y + 27, sheet_text("CAO : 1 unité = 1 mm sur feuille", language), 2.3)
         if services:
-            text(left + 2, y + 33, "SERVICES : CONVENTION DU PROJET", 2.1, bold=True)
+            text(left + 2, y + 33, sheet_text("SERVICES : CONVENTION DU PROJET", language), 2.1, bold=True)
             for index, service in enumerate(services):
                 column, row = index % service_columns, index // service_columns
                 x = left + 2 + column * notes_width / service_columns
                 baseline = y + 38 + row * 5
                 colour = service["color"] if settings.color_mode == "service" else "#000000"
                 line([(x, baseline - 1), (x + 9, baseline - 1)], weight=.5, stroke=colour, service=service["id"])
-                text(x + 12, baseline, service["code"] + " - " + service["label"], 2.1)
+                text(x + 12, baseline, service["code"] + " - " + sheet_text(service["label"], language), 2.1)
 
     plot = (left + 5, top + 9, inner_width - 10, bottom - reserve - top - 15)
     px, py, pw, ph = plot
     # First two and final legacy shapes are its title/subtitle/footer, not plant.
     plant = legacy_shapes[2:-1]
     if not plant:
-        text(px + pw / 2, py + ph / 2, "Aucun équipement dans le dessin enregistré", 3,
+        text(px + pw / 2, py + ph / 2, sheet_text("Aucun équipement dans le dessin enregistré", language), 3,
              "PID_TEXT", anchor="middle")
         return SheetScene(width, height, shapes, warnings, plot, (1, px, py))
     bounds = [_shape_bounds(shape) for shape in plant]
@@ -300,9 +345,9 @@ def sheet_scene(document, legacy_shapes) -> SheetScene:
     scale = min(scale, .35)
     dense = scale < .16
     if dense:
-        warnings.append("Densité du dessin élevée : symboles réduits, textes gardés lisibles ; choisir un format plus grand ou répartir les équipements sur plusieurs folios.")
+        warnings.append(sheet_text("Densité du dessin élevée : symboles réduits, textes gardés lisibles ; choisir un format plus grand ou répartir les équipements sur plusieurs folios.", language))
     if ph < 60:
-        warnings.append("Zone de dessin réduite par les métadonnées ; choisir un format plus grand.")
+        warnings.append(sheet_text("Zone de dessin réduite par les métadonnées ; choisir un format plus grand.", language))
     dx = px + (pw - raw_width * scale) / 2 - minx * scale
     dy = py + (ph - raw_height * scale) / 2 - miny * scale
     pipe_segments = [(tuple((a[0] * scale + dx, a[1] * scale + dy)), tuple((b[0] * scale + dx, b[1] * scale + dy)))
@@ -330,8 +375,8 @@ def sheet_scene(document, legacy_shapes) -> SheetScene:
             text_w = text_width(shape["text"], shape["size"], shape["bold"])
             # Keep every label within the print region rather than clip it.
             if text_w > pw:
-                warnings.append("Libellé trop long pour la zone de dessin ; choisir un format plus grand.")
-                raise ValueError("Un libellé du dessin dépasse la largeur imprimable ; choisir un format plus grand ou raccourcir le nom affiché.")
+                warnings.append(sheet_text("Libellé trop long pour la zone de dessin ; choisir un format plus grand.", language))
+                raise ValueError(sheet_text("Un libellé du dessin dépasse la largeur imprimable ; choisir un format plus grand ou raccourcir le nom affiché.", language))
             low = px + text_w / 2 if shape["anchor"] == "middle" else px
             high = px + pw - text_w / 2 if shape["anchor"] == "middle" else px + pw - text_w
             shape["x"] = min(high, max(low, shape["x"]))
@@ -341,7 +386,7 @@ def sheet_scene(document, legacy_shapes) -> SheetScene:
             if caption:
                 shapes.extend(caption)
                 continue
-            warning = "Certains libellés de liaisons sont proches des conduites ; revoir leur disposition ou choisir un format plus grand."
+            warning = sheet_text("Certains libellés de liaisons sont proches des conduites ; revoir leur disposition ou choisir un format plus grand.", language)
             if warning not in warnings:
                 warnings.append(warning)
         if kind == "text" and original.get("role") == "source_tag":
@@ -357,11 +402,11 @@ def sheet_scene(document, legacy_shapes) -> SheetScene:
                     break
             else:
                 shape["y"] = original_y
-                warning = "Certains libellés sont proches des conduites ; revoir leur disposition ou choisir un format plus grand."
+                warning = sheet_text("Certains libellés sont proches des conduites ; revoir leur disposition ou choisir un format plus grand.", language)
                 if warning not in warnings:
                     warnings.append(warning)
         shapes.append(shape)
     if warnings:
-        text(left + 5, top + 5.3, "DENSITÉ : VÉRIFIER LA LISIBILITÉ OU CHOISIR UN FORMAT PLUS GRAND", 2.2,
+        text(left + 5, top + 5.3, sheet_text("DENSITÉ : VÉRIFIER LA LISIBILITÉ OU CHOISIR UN FORMAT PLUS GRAND", language), 2.2,
              "PID_TEXT", bold=True)
     return SheetScene(width, height, shapes, warnings, plot, (scale, dx, dy))

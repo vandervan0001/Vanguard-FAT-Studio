@@ -1,14 +1,14 @@
 import { useEffect, useRef } from 'react';
 
 /** Keep keyboard interaction inside an open dialog and restore the opener. */
-export function useModalKeyboard(open: boolean, onClose: () => void) {
+export function useModalKeyboard(open: boolean, onClose: () => void, returnFocus?: HTMLElement | null) {
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
   useEffect(() => {
     if (!open) return;
     const dialog = document.querySelector<HTMLElement>('.modal');
     if (!dialog) return;
-    const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const previouslyFocused = returnFocus ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
     const overflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     const focusable = () => Array.from(dialog.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex="0"]')).filter(element => element.offsetParent !== null);

@@ -80,7 +80,7 @@ def build(args) -> Path:
     if sys.version_info[:2] != (3, 12) or struct.calcsize("P") != 8 or sysconfig.get_platform() != "win-amd64":
         raise ValueError("Build the portable with Windows x64 Python 3.12")
     root = args.root.resolve(strict=True)
-    validate_wheel(args.wheel, policy_root=root)
+    validate_wheel(args.wheel, policy_root=root, against_source=True)
     names = selected_files(root, "portable")
     wheels = locked_wheels(args.wheelhouse, root / "requirements.lock")
     lock = json.loads((root / "portable-python.lock.json").read_text(encoding="utf-8"))

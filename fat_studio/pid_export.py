@@ -19,6 +19,7 @@ from .pid_models import PidConnection, PidDocument, PidEquipment, PidPosition
 from .pid_symbols import PID_SYMBOLS_BY_ID, resolve_symbol
 from .pid_ports import SIMULATED_PID_SYMBOLS, port_point, rotate_point
 from .pid_conventions import service_definition
+from .pid_sheet import sheet_text
 
 EXPORT_FORMATS = ("json", "graph-json", "svg", "pdf", "png", "dxf", "dwg", "graphml", "csv", "drawio")
 _INK = "#23465c"
@@ -117,7 +118,7 @@ def _graph(document: PidDocument) -> dict:
     }
 
 
-def _scene(document: PidDocument) -> tuple[float, float, list[dict]]:
+def _scene(document: PidDocument, language="fr") -> tuple[float, float, list[dict]]:
     """One shared vector scene keeps PDF, SVG, PNG and CAD geometry consistent."""
     equipment = document.equipment
     left = min((item.position.x for item in equipment), default=0) - 60
@@ -138,7 +139,7 @@ def _scene(document: PidDocument) -> tuple[float, float, list[dict]]:
         add("text", x=x, y=y, text=value, size=size, fill=color, anchor=anchor, **metadata)
 
     text(28, 34, document.title, 21, _BLUE, "start")
-    text(28, 56, "P&ID · Vanguard FAT Studio · dessin documentaire", 11, _INK, "start")
+    text(28, 56, sheet_text("P&ID · Vanguard FAT Studio · dessin documentaire", language), 11, _INK, "start")
     positions = {item.id: (item.position.x - left + 60, item.position.y - top + 48) for item in equipment}
     by_id = {item.id: item for item in equipment}
     for connection in document.connections:
@@ -262,15 +263,15 @@ def _scene(document: PidDocument) -> tuple[float, float, list[dict]]:
         tag_in_heading = item.name[:55].startswith(item.source_tag + " · ")
         if item.source_tag and item.source_tag != item.name and not tag_in_heading:
             text(x, y + 68, item.source_tag[:55], 9, role="source_tag")
-    footer = "Aucune association PLC ni validation FAT humaine dans cet export."
+    footer = sheet_text("Aucune association PLC ni validation FAT humaine dans cet export.", language)
     if document.source_name:
-        footer += " Source : " + document.source_name[:95]
+        footer += sheet_text(" Source : ", language) + document.source_name[:95]
     text(28, height - 24, footer, 9, _INK, "start")
     return width, height, shapes
 
 
-def _svg(document: PidDocument) -> bytes:
-    width, height, shapes = _scene(document)
+def _svg(document: PidDocument, language="fr") -> bytes:
+    width, height, shapes = _scene(document, language)
     ET.register_namespace("", "http://www.w3.org/2000/svg")
     root = ET.Element("{http://www.w3.org/2000/svg}svg", {"viewBox": f"0 0 {width:g} {height:g}", "width": f"{width:g}", "height": f"{height:g}", "role": "img"})
     ET.SubElement(root, "title").text = _xml_text(document.title)
@@ -297,13 +298,13 @@ def _svg(document: PidDocument) -> bytes:
     return ET.tostring(root, encoding="utf-8", xml_declaration=True)
 
 
-def engineering_scene(document: PidDocument):
+def engineering_scene(document: PidDocument, language="fr"):
     from .pid_sheet import sheet_scene
 
-    return sheet_scene(document, _scene(document)[2])
+    return sheet_scene(document, _scene(document, language)[2], language)
 
 
-def _pdf(document: PidDocument) -> bytes:
+def _pdf(document: PidDocument, language="fr") -> bytes:
     from pypdf import PdfReader, PdfWriter
     from reportlab.lib.colors import HexColor
     from reportlab.lib.units import mm
@@ -311,13 +312,13 @@ def _pdf(document: PidDocument) -> bytes:
     from .pid_sheet import FONT_BOLD, FONT_REGULAR, register_fonts
 
     register_fonts()
-    scene = engineering_scene(document)
+    scene = engineering_scene(document, language)
     stream = io.BytesIO()
     drawing = canvas.Canvas(stream, pagesize=(scene.width_mm * mm, scene.height_mm * mm), pageCompression=1)
     drawing.setTitle(document.drawing.drawing_title or document.title)
     drawing.setAuthor(document.drawing.company)
     drawing.setSubject(" - ".join(value for value in (document.drawing.document_number,
-        "Révision " + document.drawing.revision if document.drawing.revision else "") if value))
+        sheet_text("Révision ", language) + document.drawing.revision if document.drawing.revision else "") if value))
     drawing.setCreator("Vanguard FAT Studio")
     drawing.translate(0, scene.height_mm * mm)
     drawing.scale(mm, -mm)
@@ -367,11 +368,11 @@ def _pdf(document: PidDocument) -> bytes:
     return result.getvalue()
 
 
-def _render_png(document, *, preview=False):
+def _render_png(document, *, preview=False, language="fr"):
     import pypdfium2 as pdfium
     from PIL.PngImagePlugin import PngInfo
 
-    with _PDF_RENDER_LOCK, pdfium.PdfDocument(_pdf(document)) as pdf:
+    with _PDF_RENDER_LOCK, pdfium.PdfDocument(_pdf(document, language)) as pdf:
         page = pdf[0]
         width, height = page.get_size()
         scale = min(1600 / width, 1100 / height) if preview else min(2, 3600 / max(width, height))
@@ -389,27 +390,29 @@ def _render_png(document, *, preview=False):
             page.close()
 
 
-def _png(document: PidDocument) -> bytes:
-    return _render_png(document)
+def _png(document: PidDocument, language="fr") -> bytes:
+    return _render_png(document, language=language)
 
 
-def export_pid_preview(project: Project) -> dict:
+def export_pid_preview(project: Project, language="fr") -> dict:
     import base64
 
+    if language not in ("fr", "en"):
+        raise ValueError("Unsupported P&ID print language.")
     document = project_document(project)
-    scene = engineering_scene(document)
-    png = _render_png(document, preview=True)
+    scene = engineering_scene(document, language)
+    png = _render_png(document, preview=True, language=language)
     return {"width_mm": scene.width_mm, "height_mm": scene.height_mm,
             "image_data_url": "data:image/png;base64," + base64.b64encode(png).decode("ascii"),
             "warnings": scene.warnings}
 
 
-def _dxf(document: PidDocument) -> bytes:
+def _dxf(document: PidDocument, language="fr") -> bytes:
     import ezdxf
     from ezdxf.colors import aci2rgb
     from .pid_sheet import cad_text_height, text_width
 
-    scene = engineering_scene(document)
+    scene = engineering_scene(document, language)
     drawing = ezdxf.new("R2000")
     drawing.units = 4  # Printed sheet millimetres, never process dimensions.
     drawing.header["$MEASUREMENT"] = 1
@@ -546,7 +549,7 @@ def _csv_zip(document: PidDocument) -> bytes:
     return result.getvalue()
 
 
-def _drawio(document: PidDocument) -> bytes:
+def _drawio(document: PidDocument, language="fr") -> bytes:
     root = ET.Element("mxfile", {"host": "Vanguard FAT Studio", "version": "1.0"})
     diagram = ET.SubElement(root, "diagram", {"name": _xml_text(document.title), "id": "pid"})
     model = ET.SubElement(diagram, "mxGraphModel", {"grid": "1", "gridSize": "10"})
@@ -560,7 +563,7 @@ def _drawio(document: PidDocument) -> bytes:
         symbol = ET.Element("{http://www.w3.org/2000/svg}svg", {"viewBox": "70 85 100 130", "width": "100", "height": "130"})
         # A per-symbol scene is rendered through the same safe SVG writer, then its
         # viewport crops out the header/footer. draw.io accepts a data URI image.
-        full = ET.fromstring(_svg(single))
+        full = ET.fromstring(_svg(single, language))
         for element in list(full):
             if element.tag.rsplit("}", 1)[-1] not in ("metadata", "title") and element.get("width") != "100%":
                 symbol.append(element)
@@ -584,7 +587,9 @@ def _drawio(document: PidDocument) -> bytes:
     return ET.tostring(root, encoding="utf-8", xml_declaration=True)
 
 
-def export_pid(project: Project, format: str) -> tuple[bytes, str, str]:
+def export_pid(project: Project, format: str, language="fr") -> tuple[bytes, str, str]:
+    if language not in ("fr", "en"):
+        raise ValueError("Unsupported P&ID print language.")
     document = project_document(project)
     normalized = {"pid": "json", "pid-json": "json", "graph": "graph-json", "json-graph": "graph-json", "csv-zip": "csv", "draw.io": "drawio"}.get(format.lower(), format.lower())
     if normalized == "json":
@@ -592,19 +597,19 @@ def export_pid(project: Project, format: str) -> tuple[bytes, str, str]:
     if normalized == "graph-json":
         return json.dumps(_graph(document), ensure_ascii=False, indent=2).encode("utf-8"), "application/json", "graph.json"
     if normalized == "svg":
-        return _svg(document), "image/svg+xml", "svg"
+        return _svg(document, language), "image/svg+xml", "svg"
     if normalized == "pdf":
-        return _pdf(document), "application/pdf", "pdf"
+        return _pdf(document, language), "application/pdf", "pdf"
     if normalized == "png":
-        return _png(document), "image/png", "png"
+        return _png(document, language), "image/png", "png"
     if normalized == "dxf":
-        return _dxf(document), "image/vnd.dxf", "dxf"
+        return _dxf(document, language), "image/vnd.dxf", "dxf"
     if normalized == "dwg":
-        return dxf_to_dwg(_dxf(document)), "image/vnd.dwg", "dwg"
+        return dxf_to_dwg(_dxf(document, language)), "image/vnd.dwg", "dwg"
     if normalized == "graphml":
         return _graphml(document), "application/graphml+xml", "graphml"
     if normalized == "csv":
         return _csv_zip(document), "application/zip", "csv.zip"
     if normalized == "drawio":
-        return _drawio(document), "application/vnd.jgraph.mxfile", "drawio"
+        return _drawio(document, language), "application/vnd.jgraph.mxfile", "drawio"
     raise ValueError("Format P&ID inconnu. Formats : " + ", ".join(EXPORT_FORMATS) + ".")

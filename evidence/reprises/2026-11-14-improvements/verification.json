@@ -1,0 +1,113 @@
+{
+  "date": "2026-11-14",
+  "timezone": "Europe/Zurich",
+  "environment": {
+    "platform": "Windows-11-10.0.26200-SP0",
+    "python": "3.12.10",
+    "node": "v22.23.4",
+    "head": "cfcb0d2ced2f380282e765c4dfaedf89be8d5455",
+    "branch": "codex/vanguard-fat-studio-brand"
+  },
+  "source_state": "Working tree: pre-existing FR/EN work plus this session; no commit or push.",
+  "python_full_before_cancellation_fix": {
+    "tests": 1218,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 6,
+    "passed": 1212,
+    "duration_seconds": 437.698
+  },
+  "distribution_after_cancellation_fix": {
+    "tests": 77,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 5,
+    "passed": 72,
+    "duration_seconds": 23.954
+  },
+  "browser_initial": {
+    "startTime": "2026-11-14T19:22:44.525Z",
+    "duration": 402419.44800000003,
+    "expected": 87,
+    "skipped": 0,
+    "unexpected": 3,
+    "flaky": 0
+  },
+  "browser_final": {
+    "startTime": "2026-11-14T19:31:59.860Z",
+    "duration": 303203.621,
+    "expected": 90,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "browser_retries": 0,
+  "build_typecheck_and_ruff": "passed",
+  "documentation": {
+    "documents": 9,
+    "local_file_links_checked": 83,
+    "selected_public_files": 668,
+    "anchors": "not separately checked"
+  },
+  "bundle_size": {
+    "javascript_bytes_before": 1191044,
+    "javascript_bytes_after": 1194285,
+    "gzip_before": 356405,
+    "gzip_after": 357454
+  },
+  "package": {
+    "wheel": "vanguard_fat_studio-0.2.1-py3-none-any.whl",
+    "sha256": "cf29f920a3fa1b134b7b6cc3f0d3d7cac8f8fd858e6c50d4ce47d5d36638f37c",
+    "bytes": 731804,
+    "payload_files_compared": 65,
+    "web_files_compared": 12,
+    "installed_origin_verified": true,
+    "dependencies": "Existing locked development dependencies reused via isolated test .pth"
+  },
+  "installed_smoke_checks": [
+    "production HTML and local JS/CSS served outside source tree",
+    "demo start, pause, marker and explicit unevaluated verdict",
+    "consistent CSV, HTML and JSON exports",
+    "stop/reset preserve archived evidence",
+    "fresh process reopens saved evidence and remains idle"
+  ],
+  "visual_review": [
+    "desktop history",
+    "FR workbench at 390px",
+    "FR history at 390px",
+    "EN workbench at 390px",
+    "EN history at 390px"
+  ],
+  "source_sha256": {
+    ".github/workflows/ci.yml": "9618ccc6a10f694f5bf6f902575ee57a8fe8a2cd2b9654f3c12939076296309e",
+    "fat_studio/assistant.py": "1f3a1c68067adceee0c67cef3518b491566cfcbed768e987249203570ea90398",
+    "fat_studio/web/assets/THIRD_PARTY_LICENSES.txt": "6893935721aedbb6b01047fea05cc0ed11ed08325c22095c9975063efc86f95f",
+    "fat_studio/web/assets/index-BTfsvnCa.js": "68d5a0bab08e3c60c4982f9dac82cf5b0a6c7d839359f1749184c54b2027bdd0",
+    "fat_studio/web/assets/index-TCyMkDyv.css": "1ea0531ec2ed6f2386f4cdbbcd7716b016207506cacfd8e0bd6676f34bc88a42",
+    "fat_studio/web/brand/Geist-Bold.ttf": "9e2c9fb9233a35d14efa7b84c991006f6ec2a571525ff987de3b8a1f5b131809",
+    "fat_studio/web/brand/Geist-Regular.ttf": "688f24424467b3a81a520e48ab50d155f18757837c3adacbab6f378c66d9f1c4",
+    "fat_studio/web/brand/GeistMono-Regular.ttf": "626e256bfdaadaeeddb0d9da16a5ce5a766c934ad38e40c275025e2b09943e8e",
+    "fat_studio/web/brand/OFL.txt": "2b2da563e79400b61818402ca9f26a73d52468268b7fc715e92143c1e799737e",
+    "fat_studio/web/brand/favicon.png": "374cd81a0042ec2723fbbf94491ec753b7cc3df77e2097b1dd98b5aa8d070b9e",
+    "fat_studio/web/brand/logo_vanguard.png": "ccf1c7fb9954d01e80b064a04fb281bf09188564cf7c86cf5f4434997b6ae37e",
+    "fat_studio/web/brand/logo_vanguard_wordmark_horizontal.png": "c954e95174a3a961b25fb274214f21876013de35f899033aca43cf5ff66b8560",
+    "fat_studio/web/brand/logo_vanguard_wordmark_horizontal_white.png": "f123df85e5ea9522619c6fb18c7990f6d18af8668e7c8add6c2e44b29b63d8ad",
+    "fat_studio/web/index.html": "70f2d7afc0c3cf54e1a8ed26b40d16fca26b4f19a9110adadeac7d38aa22c329",
+    "fat_studio/workspaces.py": "16e9d2c6aec3a3c54ccf6e908e6b11f925144d556ea1ecd8d1e0f4b1ef193524",
+    "frontend/src/Panels.tsx": "d557572ef9a03e513c8571716fb563f0d37ab86eb0f61814b17d9fb33de73f01",
+    "frontend/src/locales/shell.json": "b24158016a2dd02d8759bbc709a3aa2fbdcc51610ac6deb69177b9cf9c33247a",
+    "frontend/src/vanguard.css": "1979fea70032041d1a8f475a8eb0a0833abc20bc300002afa80235661ce825ea",
+    "frontend/tests/adversarial.spec.ts": "65050bb2c09f7de0c4f48bf6ed21b057ad2e9a8470c3a376a3cd62172969af80",
+    "frontend/tests/history.spec.ts": "27c7db15a7e5117571db418e70b590fa503eefd87c34de92f43e6c07e2116f75",
+    "scripts/build-web.py": "6a15f27de3d8a703e975a62d03eb0efae23c6768a53dd13f9cc2b9b025bcfc9e",
+    "tests/test_distribution.py": "5c87f4a306a1a3a61a0922485aab098d4ae2c14302e65f1c97b96603ebb416fa",
+    "tests/test_pid_assistant.py": "e4497f18ecd7a0e8ecd52ca8ff6f0fa25a7f77bd5cb6a29291a599fd50b0067e",
+    "tests/test_workspaces.py": "ad45180e47100b842aedf20e9e158a829d72c7e31aa3697192f4e1cb79768501"
+  },
+  "limits": [
+    "Windows symbolic-link privilege skips; real NTFS junction tests passed.",
+    "Direct HTML resources checked, not transitive JS/CSS imports or power-loss atomicity.",
+    "Existing locked dependencies reused for installed-wheel checks; not a clean-Windows qualification.",
+    "No Siemens target, user test store, sealed kit, human FAT conclusion or remote CI run used."
+  ]
+}

@@ -8,6 +8,7 @@ import tempfile
 import uuid
 
 from .archive import restore_archive
+from .models import Project
 from .security import atomic_json, safe_id
 from .storage import Store
 
@@ -16,7 +17,7 @@ def workspace_path(root: Path, id: str) -> Path:
     root = root.resolve()
     if id == "default":
         return root
-    if not re.fullmatch(r"w-[0-9a-f]{32}", id):
+    if not isinstance(id, str) or not re.fullmatch(r"w-[0-9a-f]{32}", id):
         raise ValueError("Identifiant d'espace local invalide.")
     parent = root / "workspaces"
     path = parent / id
@@ -48,29 +49,41 @@ def select_workspace(root: Path, id: str) -> None:
 
 def workspace_summary(root: Path, id: str, active_id: str) -> dict:
     path = workspace_path(root, id)
-    pointer = json.loads((path / "last-project.json").read_text(encoding="utf-8"))
+    pointer_path = path / "last-project.json"
+    projects_path = path / "projects"
+    if any(item.is_symlink() or item.is_junction() for item in (pointer_path, projects_path)):
+        raise ValueError("Lien de projet refusé.")
+    pointer = json.loads(pointer_path.read_text(encoding="utf-8"))
+    if not isinstance(pointer, dict) or not isinstance(pointer.get("id"), str):
+        raise ValueError("Le fichier last-project.json doit contenir un identifiant de projet texte.")
     project_id = safe_id(pointer["id"])
-    project_path = path / "projects" / (project_id + ".json")
+    project_path = projects_path / (project_id + ".json")
     if project_path.is_symlink() or project_path.is_junction():
         raise ValueError("Lien de projet refusé.")
-    project = json.loads(project_path.read_text(encoding="utf-8"))
-    return dict(id=id, name=project["name"], path=str(path), active=id == active_id, project_id=project_id)
+    project = Project.model_validate_json(project_path.read_text(encoding="utf-8"))
+    if project.id != project_id:
+        raise ValueError("L'identifiant interne du projet ne correspond pas au nom du fichier.")
+    return dict(id=id, name=project.name, path=str(path), active=id == active_id, project_id=project_id)
 
 
 def list_workspaces(root: Path, active_id: str) -> list[dict]:
+    root = root.resolve()
     ids = ["default"]
     parent = root / "workspaces"
     if parent.is_symlink() or parent.is_junction():
         raise ValueError("Répertoire d'espaces lié refusé.")
     if parent.is_dir():
-        ids.extend(path.name for path in sorted(parent.iterdir()) if re.fullmatch(r"w-[0-9a-f]{32}", path.name) and path.is_dir())
+        ids.extend(path.name for path in sorted(parent.iterdir()) if re.fullmatch(r"w-[0-9a-f]{32}", path.name)
+                   and (path.is_symlink() or path.is_junction() or path.is_dir()))
     results = []
     for id in ids:
         try:
             results.append(workspace_summary(root, id, active_id))
         except (ValueError, OSError, KeyError):
             # A corrupt inactive directory does not replace or hide the active one.
-            results.append(dict(id=id, name="Espace à vérifier", path=str(workspace_path(root, id)), active=id == active_id,
+            # Display the local entry without resolving a refused link again.
+            path = root if id == "default" else parent / id
+            results.append(dict(id=id, name="Espace à vérifier", path=str(path), active=id == active_id,
                                 project_id=None, error="Dossier illisible ; conservé intact."))
     return results
 

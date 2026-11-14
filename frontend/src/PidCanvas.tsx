@@ -1,3 +1,4 @@
+import { t, useLocale } from './i18n';
 import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
   ReactFlow, ReactFlowProvider, Background, BackgroundVariant, Controls, MiniMap,
@@ -44,13 +45,14 @@ const FAULTS: Partial<Record<EquipmentType, { key: string; label: string }[]>> =
 };
 
 function PhysicalReadings({ equipment, state, unavailable }: { equipment: Equipment; state: Record<string, unknown>; unavailable: boolean }) {
+  useLocale();
   const fields = equipment.type === 'heat_exchanger'
-    ? [['primary_outlet_temperature_c', 'Sortie P', '°C'], ['secondary_outlet_temperature_c', 'Sortie S', '°C'], ['heat_kw', 'P → S', 'kW']]
-    : [['position', 'Position vers A', '%'], ['flow_a_l_s', 'Branche A', 'L/s'], ['flow_b_l_s', 'Branche B', 'L/s']];
-  return <dl className="pid-physical-readings" aria-label={`Mesures simulées de ${equipment.name}`}>
+    ? [['primary_outlet_temperature_c', t("Sortie P"), '°C'], ['secondary_outlet_temperature_c', t("Sortie S"), '°C'], ['heat_kw', 'P → S', 'kW']]
+    : [['position', t("Position vers A"), '%'], ['flow_a_l_s', t("Branche A"), 'L/s'], ['flow_b_l_s', t("Branche B"), 'L/s']];
+  return <dl className="pid-physical-readings" aria-label={t("Mesures simulées de {0}", { "0": String(equipment.name) })}>
     {fields.map(([field, label, unit]) => {
       const value = state[field];
-      return <div key={field} data-field={field}><dt>{label}</dt><dd>{unavailable ? 'Indisponible' : typeof value === 'number' && Number.isFinite(value) ? `${field === 'heat_kw' && value >= 0 ? '+' : ''}${fmt(value, 2)} ${unit}` : '—'}</dd></div>;
+      return <div key={field} data-field={field}><dt>{label}</dt><dd>{unavailable ? t("Indisponible") : typeof value === 'number' && Number.isFinite(value) ? `${field === 'heat_kw' && value >= 0 ? '+' : ''}${fmt(value, 2)} ${unit}` : '—'}</dd></div>;
     })}
   </dl>;
 }
@@ -94,6 +96,7 @@ export function ProcessSymbol({ type, active = false, level = 40, compact = fals
 }
 
 const SymbolNode = memo(function SymbolNode({ data, selected }: NodeProps<EquipmentNode>) {
+  useLocale();
   const { equipment, state, tags, faults } = data;
   const documentary = equipment.type === 'pid_symbol';
   const modelled = physicalMultiport(equipment.type);
@@ -121,9 +124,9 @@ const SymbolNode = memo(function SymbolNode({ data, selected }: NodeProps<Equipm
   return <div className={`equipment-node type-${equipment.type} ${multiport ? 'pid-multiport-node' : ''} ${equipment.type === 'tank' ? 'tank-node' : ''} ${selected ? 'selected' : ''} ${faulted ? 'faulted' : ''} ${unavailable ? 'quality-unavailable' : ''} ${forced ? 'forced-node' : ''} ${data.highlighted ? 'fat-focus' : ''} ${animationClass}`} style={style} data-animation-active={visual ? String(!unavailable && visual.available && visual.active) : undefined} data-animation-quality={visual ? unavailable ? 'unavailable' : visual.available ? 'available' : 'initial' : undefined} title={equipment.description || equipment.name}>
     <Handle type="target" position={Position.Left} className={multiport ? 'pid-legacy-handle' : undefined} isConnectable={!data.locked && !multiport} />
     {data.operating && [Position.Left, Position.Right, Position.Top, Position.Bottom].flatMap(position => ['source', 'target'].map(type => <Handle key={`${type}-${position}`} id={`${type}-${position}`} className="routing-handle" type={type as 'source' | 'target'} position={position} isConnectable={false} />))}
-    <div className="node-label"><span>{equipment.name.split(' · ')[0]}</span>{unavailable ? <span className="node-alert">QUALITÉ</span> : faulted ? <span className="node-alert">DÉFAUT</span> : forced ? <span className="node-force">FORCÉ</span> : null}</div>
-    <div className="node-description">{equipment.name.includes(' · ') ? equipment.name.split(' · ').slice(1).join(' · ') : documentary ? data.definition?.label ?? 'Symbole non identifié' : TYPE_LABELS[equipment.type]}</div>
-    {modelled && <span className="pid-model-badge">Modèle simulé</span>}
+    <div className="node-label"><span>{equipment.name.split(' · ')[0]}</span>{unavailable ? <span className="node-alert">{t("QUALITÉ")}</span> : faulted ? <span className="node-alert">{t("DÉFAUT")}</span> : forced ? <span className="node-force">{t("FORCÉ")}</span> : null}</div>
+    <div className="node-description">{equipment.name.includes(' · ') ? equipment.name.split(' · ').slice(1).join(' · ') : documentary ? t(data.definition?.label ?? "Symbole non identifié") : t(TYPE_LABELS[equipment.type])}</div>
+    {modelled && <span className="pid-model-badge">{t("Modèle simulé")}</span>}
     {multiport ? <div className="pid-symbol-body" data-rotation={equipment.rotation ?? 0}>
       <PidSymbolSvg definition={data.definition} rotation={equipment.rotation} />
       {ports.map(port => {
@@ -131,12 +134,12 @@ const SymbolNode = memo(function SymbolNode({ data, selected }: NodeProps<Equipm
         const style = { left: `${port.x}%`, top: `${port.y}%`, right: 'auto', bottom: 'auto', transform: 'translate(-50%, -50%)' };
         return <span key={port.id}>
           <Handle id={port.id} type="target" position={position} className="pid-symbol-target" style={style} isConnectable={false} />
-          <Handle id={port.id} type="source" position={position} className="pid-symbol-handle" style={style} isConnectable={!data.locked} data-port-id={port.id} aria-label={`Piquage ${port.id} de ${equipment.name}`} title={`${port.id} · ${port.label}`} />
-          <span className={`pid-port-label port-${position}`} style={{ left: `${port.x}%`, top: `${port.y}%` }} title={`${port.id} · ${port.label}`}>{portLabel(port.id)}</span>
+          <Handle id={port.id} type="source" position={position} className="pid-symbol-handle" style={style} isConnectable={!data.locked} data-port-id={port.id} aria-label={t("Piquage {0} de {1}", { "0": String(port.id), "1": String(equipment.name) })} title={`${port.id} · ${t(port.label)}`} />
+          <span className={`pid-port-label port-${position}`} style={{ left: `${port.x}%`, top: `${port.y}%` }} title={`${port.id} · ${t(port.label)}`}>{portLabel(port.id)}</span>
         </span>;
       })}
     </div> : <ProcessSymbol type={equipment.type} active={active} level={level} label={equipment.name.split(' · ')[0]} />}
-    {modelled ? <PhysicalReadings equipment={equipment} state={state} unavailable={unavailable} /> : <div className={`node-value ${!documentary && active ? 'is-active' : ''}`}>{documentary ? 'Non simulé' : unavailable ? 'Indisponible' : reading === undefined ? TYPE_LABELS[equipment.type] : `${fmt(reading)}${typeof reading === 'number' && unit ? ' ' + unit : ''}`}</div>}
+    {modelled ? <PhysicalReadings equipment={equipment} state={state} unavailable={unavailable} /> : <div className={`node-value ${!documentary && active ? 'is-active' : ''}`}>{documentary ? t("Non simulé") : unavailable ? t("Indisponible") : reading === undefined ? t(TYPE_LABELS[equipment.type]) : `${fmt(reading)}${typeof reading === 'number' && unit ? ' ' + unit : ''}`}</div>}
     <Handle type="source" position={Position.Right} className={multiport ? 'pid-legacy-handle' : undefined} isConnectable={!data.locked && !multiport} />
   </div>;
 });
@@ -150,6 +153,7 @@ function ProcessPipe(props: EdgeProps) {
 const edgeTypes = { process: ProcessPipe };
 
 function Canvas({ project, state, catalog, locked, online, unavailable, onChange, onError, onSnapshot, scenario, viewRequest, presentation }: Props) {
+  const { locale } = useLocale();
   const { conventions, error: conventionsError } = usePidConventions();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [selectedEdge, setSelectedEdge] = useState<string | null>(null);
@@ -176,8 +180,8 @@ function Canvas({ project, state, catalog, locked, online, unavailable, onChange
   const selected = project.equipment.find(equipment => equipment.id === selectedId);
   const symbols = useMemo(() => catalog.find(item => item.type === 'pid_symbol')?.symbols ?? [], [catalog]);
   const models = catalog.filter(item => item.type !== 'pid_symbol');
-  const searchedModels = models.filter(item => librarySearch(`${item.label} ${item.description}`).includes(librarySearch(libraryQuery)));
-  const searchedSymbols = symbols.filter(symbol => librarySearch(`${symbol.label} ${symbol.id} ${symbol.category}`).includes(librarySearch(libraryQuery)));
+  const searchedModels = models.filter(item => librarySearch(`${item.label} ${item.description} ${t(item.label)} ${t(item.description)}`).includes(librarySearch(libraryQuery)));
+  const searchedSymbols = symbols.filter(symbol => librarySearch(`${symbol.label} ${symbol.id} ${symbol.category} ${t(symbol.label)} ${t(symbol.category)}`).includes(librarySearch(libraryQuery)));
   const symbolCategories = [...new Set(searchedSymbols.map(symbol => symbol.category))];
   const visibleEquipment = useMemo(() => project.equipment.filter(item => building || !['digital_input', 'indicator'].includes(item.type)), [project.equipment, building]);
   const nodes = useMemo<EquipmentNode[]>(() => visibleEquipment.map(equipment => ({
@@ -281,42 +285,42 @@ function Canvas({ project, state, catalog, locked, online, unavailable, onChange
   const inspector = selected || selectedEdge || building ? <aside className="inspector panel">
     {selected ? <Inspector key={selected.id} equipment={selected} project={project} state={state} catalog={catalog} locked={locked || !building} online={online} unavailable={unavailable} onChange={onChange} onError={onError} onSnapshot={onSnapshot} showForces={building} onClose={() => setSelectedId(null)} />
       : selectedEdge ? <ConnectionInspector project={project} catalog={catalog} id={selectedEdge} locked={locked || !building} onChange={onChange} onClose={() => setSelectedEdge(null)} />
-        : <><div className="panel-title">Propriétés</div><div className="inspector-empty"><ProcessSymbol type="tank" /><h3>Sélectionnez un équipement</h3><p>Ses paramètres, ses variables PLC et ses défauts de simulation apparaîtront ici.</p></div><div className="model-note"><strong>Débits et liaisons</strong><p>Les conduites sont graphiques. Le débit est défini par la cuve cible, le sens et le groupe de débit de chaque pompe ou vanne.</p><p>Dans un même groupe, l’équipement le plus limitant fixe le débit. Les groupes indépendants s’additionnent.</p></div></>}
+        : <><div className="panel-title">{t("Propriétés")}</div><div className="inspector-empty"><ProcessSymbol type="tank" /><h3>{t("Sélectionnez un équipement")}</h3><p>{t("Ses paramètres, ses variables PLC et ses défauts de simulation apparaîtront ici.")}</p></div><div className="model-note"><strong>{t("Débits et liaisons")}</strong><p>{t("Les conduites sont graphiques. Le débit est défini par la cuve cible, le sens et le groupe de débit de chaque pompe ou vanne.")}</p><p>{t("Dans un même groupe, l’équipement le plus limitant fixe le débit. Les groupes indépendants s’additionnent.")}</p></div></>}
   </aside> : null;
   return <div className={`workbench ${building ? 'building-mode' : 'operating-mode'} ${presentation && !building ? 'presented-workbench' : ''} ${presentation && !showConsoles && !building ? 'consoles-hidden' : ''}`}>
     {building ? <aside className="palette panel">
-      <div className="panel-title">Bibliothèque <span className="subtle-count">{models.length + symbols.length}</span></div>
-      <p className="panel-hint">Glissez un équipement<br />sur le P&ID.</p>
+      <div className="panel-title">{t("Bibliothèque")} <span className="subtle-count">{models.length + symbols.length}</span></div>
+      <p className="panel-hint">{t("Glissez un équipement")}<br />{t("sur le P&ID.")}</p>
       <div className="palette-items">
-        <label className="pid-library-search">Rechercher dans la bibliothèque<input type="search" value={libraryQuery} onChange={event => setLibraryQuery(event.target.value)} placeholder="Échangeur, 3 voies…" /></label>
-        {searchedModels.length > 0 && <h3 className="pid-library-group">Modèles simulés <span>{models.length}</span></h3>}
+        <label className="pid-library-search">{t("Rechercher dans la bibliothèque")}<input type="search" value={libraryQuery} onChange={event => setLibraryQuery(event.target.value)} placeholder={t("Échangeur, 3 voies…")} /></label>
+        {searchedModels.length > 0 && <h3 className="pid-library-group">{t("Modèles simulés")} <span>{models.length}</span></h3>}
         {searchedModels.map(item => <button key={item.type} className="palette-item" draggable={!locked && project.equipment.length < 50} disabled={locked || project.equipment.length >= 50}
           onDragStart={event => { event.dataTransfer.setData('application/fat-equipment', item.type); event.dataTransfer.effectAllowed = 'move'; }}
-          onClick={() => addEquipment(item.type)} title={`${item.description}\nCliquer ou glisser pour ajouter`}>
-          {physicalMultiport(item.type) ? <PidSymbolSvg definition={drawingDefinition(symbols, { type: item.type })} compact /> : <ProcessSymbol type={item.type} compact />}<span>{item.label}</span><GripVertical size={13} className="drag-hint" />
+          onClick={() => addEquipment(item.type)} title={t("{0}\nCliquer ou glisser pour ajouter", { "0": t(item.description) })}>
+          {physicalMultiport(item.type) ? <PidSymbolSvg definition={drawingDefinition(symbols, { type: item.type })} compact /> : <ProcessSymbol type={item.type} compact />}<span>{t(item.label)}</span><GripVertical size={13} className="drag-hint" />
         </button>)}
-        {symbols.length > 0 && <section className="pid-document-library" aria-label="Symboles P&ID documentaires">
-          <h3 className="pid-library-group">Symboles P&ID <span>{symbols.length}</span></h3>
-          <p className="pid-library-notice">Symboles documentaires · non simulés</p>
-          {symbolCategories.map(category => <div key={category}><h4 className="pid-library-category">{category}</h4>
+        {symbols.length > 0 && <section className="pid-document-library" aria-label={t("Symboles P&ID documentaires")}>
+          <h3 className="pid-library-group">{t("Symboles P&ID")} <span>{symbols.length}</span></h3>
+          <p className="pid-library-notice">{t("Symboles documentaires · non simulés")}</p>
+          {symbolCategories.map(category => <div key={category}><h4 className="pid-library-category">{t(category)}</h4>
             {searchedSymbols.filter(symbol => symbol.category === category).map(symbol => <button key={symbol.id} className="palette-item pid-symbol-palette-item" draggable={!locked && project.equipment.length < 50} disabled={locked || project.equipment.length >= 50}
               onDragStart={event => { event.dataTransfer.setData('application/fat-equipment', `pid:${symbol.id}`); event.dataTransfer.effectAllowed = 'move'; }}
-              onClick={() => addEquipment('pid_symbol', undefined, symbol)} aria-label={`Ajouter ${symbol.label}`} title={symbol.description}>
-              <PidSymbolSvg definition={symbol} compact /><span>{symbol.label}</span><GripVertical size={13} className="drag-hint" />
+              onClick={() => addEquipment('pid_symbol', undefined, symbol)} aria-label={t("Ajouter {0}", { "0": t(symbol.label) })} title={t(symbol.description)}>
+              <PidSymbolSvg definition={symbol} compact /><span>{t(symbol.label)}</span><GripVertical size={13} className="drag-hint" />
             </button>)}
           </div>)}
-          {!searchedSymbols.length && <p className="pid-library-notice">Aucun symbole correspondant.</p>}
+          {!searchedSymbols.length && <p className="pid-library-notice">{t("Aucun symbole correspondant.")}</p>}
         </section>}
       </div>
-      <div className="palette-note"><CircleHelp size={15} /><p>Reliez les points latéraux pour dessiner une conduite.</p></div>
-      <label className="check-label grid-choice"><input type="checkbox" checked={snapToGrid} onChange={event => setSnapToGrid(event.target.checked)} />Aligner sur la grille</label>
-      <div className="keyboard-help"><kbd>Suppr</kbd> supprimer<br /><kbd>Molette</kbd> zoomer<br /><kbd>Glisser fond</kbd> déplacer</div>
+      <div className="palette-note"><CircleHelp size={15} /><p>{t("Reliez les points latéraux pour dessiner une conduite.")}</p></div>
+      <label className="check-label grid-choice"><input type="checkbox" checked={snapToGrid} onChange={event => setSnapToGrid(event.target.checked)} />{t("Aligner sur la grille")}</label>
+      <div className="keyboard-help"><kbd>{t("Suppr")}</kbd>  {t("supprimer")}<br /><kbd>{t("Molette")}</kbd>  {t("zoomer")}<br /><kbd>{t("Glisser fond")}</kbd>  {t("déplacer")}</div>
     </aside> : <DigitalInputs {...controls} />}
 
     <div ref={canvasRef} className="canvas-area" onDragOver={event => { event.preventDefault(); event.dataTransfer.dropEffect = 'move'; }}
       onDrop={event => { event.preventDefault(); const value = event.dataTransfer.getData('application/fat-equipment'); const position = screenToFlowPosition({ x: event.clientX, y: event.clientY }); const symbol = symbols.find(symbol => `pid:${symbol.id}` === value); if (symbol) addEquipment('pid_symbol', position, symbol); else if (models.some(item => item.type === value)) addEquipment(value as EquipmentType, position); }}>
-      <div className="canvas-topline"><span><span className={`small-dot ${state?.status === 'running' ? 'green' : ''}`} />{building ? 'CONSTRUCTION DU PROCÉDÉ' : project.name.toLocaleUpperCase('fr-CH')}</span><div>{presentation && !building && <button aria-pressed={showConsoles} onClick={() => setShowConsoles(value => !value)}>{showConsoles ? 'Masquer les pupitres' : 'Afficher les pupitres'}</button>}<button className="canvas-mode" disabled={locked} onClick={() => { setBuilding(value => !value); setSelectedId(null); setSelectedEdge(null); }}>{building ? <Radio size={12} /> : <PencilRuler size={12} />}{building ? 'Tester les I/O' : 'Construire'}</button><button onClick={() => fitView({ padding: .12, duration: 200 })}>Vue complète</button></div></div>
-      {locked && <div className="editing-locked">{!online ? 'Service indisponible · commandes désactivées' : state?.guided_steps?.at(-1)?.state === 'queued' ? 'STEP en attente du cycle d’échange · I/O temporairement suspendues' : state?.status === 'paused' ? 'Essai en pause · structure figée · reprendre pour les impulsions' : state?.status === 'running' ? 'I/O de test actives · structure figée pour cet essai' : 'Mise à jour du projet en cours'}</div>}
+      <div className="canvas-topline"><span><span className={`small-dot ${state?.status === 'running' ? 'green' : ''}`} />{building ? t("CONSTRUCTION DU PROCÉDÉ") : project.name.toLocaleUpperCase(locale === 'fr' ? 'fr-CH' : 'en-GB')}</span><div>{presentation && !building && <button aria-pressed={showConsoles} onClick={() => setShowConsoles(value => !value)}>{showConsoles ? t("Masquer les pupitres") : t("Afficher les pupitres")}</button>}<button className="canvas-mode" disabled={locked} onClick={() => { setBuilding(value => !value); setSelectedId(null); setSelectedEdge(null); }}>{building ? <Radio size={12} /> : <PencilRuler size={12} />}{building ? t("Tester les I/O") : t("Construire")}</button><button onClick={() => fitView({ padding: .12, duration: 200 })}>{t("Vue complète")}</button></div></div>
+      {locked && <div className="editing-locked">{!online ? t("Service indisponible · commandes désactivées") : state?.guided_steps?.at(-1)?.state === 'queued' ? t("STEP en attente du cycle d’échange · I/O temporairement suspendues") : state?.status === 'paused' ? t("Essai en pause · structure figée · reprendre pour les impulsions") : state?.status === 'running' ? t("I/O de test actives · structure figée pour cet essai") : t("Mise à jour du projet en cours")}</div>}
       <ReactFlow nodes={nodes} edges={edges} nodeTypes={nodeTypes} edgeTypes={edgeTypes} connectionMode={ConnectionMode.Loose}
         onNodesChange={onNodesChange} onEdgesChange={onEdgesChange} onConnect={onConnect}
         onNodeClick={(_, node) => { setSelectedId(node.id); setSelectedEdge(null); }}
@@ -324,16 +328,16 @@ function Canvas({ project, state, catalog, locked, online, unavailable, onChange
         nodesDraggable={!locked && building} nodesConnectable={!locked && building} deleteKeyCode={locked || !building ? null : ['Backspace', 'Delete']}
         snapToGrid={snapToGrid} snapGrid={[20, 20]} minZoom={.25} maxZoom={2.5}
         fitView fitViewOptions={{ padding: .08 }} proOptions={{ hideAttribution: false }}
-        ariaLabelConfig={{ 'controls.zoomIn.ariaLabel': 'Zoom avant', 'controls.zoomOut.ariaLabel': 'Zoom arrière', 'controls.fitView.ariaLabel': 'Centrer le P&ID', 'controls.interactive.ariaLabel': 'Verrouiller le canevas' }}>
+        ariaLabelConfig={{ 'controls.zoomIn.ariaLabel': t("Zoom avant"), 'controls.zoomOut.ariaLabel': t("Zoom arrière"), 'controls.fitView.ariaLabel': t("Centrer le P&ID"), 'controls.interactive.ariaLabel': t("Verrouiller le canevas") }}>
         <Background variant={BackgroundVariant.Dots} gap={20} size={.8} color="#c3d1d9" />
         <Controls showInteractive={false} />
-        <MiniMap style={{ width: 120, height: 80 }} ariaLabel="Vue d’ensemble du P&ID" pannable zoomable nodeColor={node => node.selected ? '#ef8c52' : '#91b5b8'} maskColor="rgba(242,246,248,.6)" />
+        <MiniMap style={{ width: 120, height: 80 }} ariaLabel={t("Vue d’ensemble du P&ID")} pannable zoomable nodeColor={node => node.selected ? '#ef8c52' : '#91b5b8'} maskColor="rgba(242,246,248,.6)" />
       </ReactFlow>
       {!building && inspector}
       {!building && <PlcOutputs project={project} state={state} />}
-      {!project.equipment.length && <div className="canvas-empty"><div className="empty-cross"><Plus size={30} /></div><h3>Votre premier procédé</h3><p>Ajoutez une cuve, une pompe ou un instrument<br />depuis la bibliothèque à gauche.</p></div>}
-      <div className="pid-legend" aria-label="Légende du P&ID"><span><i className="legend-pipe" />Conduite</span><span><i className="legend-signal" />Signal</span><span><i className="legend-active" />Flux animé</span>{usedServices.map(service => <span key={service.id} className="pid-legend-service"><i aria-hidden="true" style={{ borderColor: project.pid_drawing?.color_mode === 'monochrome' ? '#000000' : service.color }} /><code>{service.code}</code>{service.label}</span>)}{usedServices.length > 0 && <small>Couleurs de service : convention du projet</small>}{conventionsError && <small role="status">Références des services indisponibles. Rechargez la page pour réessayer.</small>}</div>
-      <div className="canvas-caption"><span>{visibleEquipment.length} équipements visibles · {edges.length} liaisons</span><span>Modèle de procédé simplifié</span></div>
+      {!project.equipment.length && <div className="canvas-empty"><div className="empty-cross"><Plus size={30} /></div><h3>{t("Votre premier procédé")}</h3><p>{t("Ajoutez une cuve, une pompe ou un instrument")}<br />{t("depuis la bibliothèque à gauche.")}</p></div>}
+      <div className="pid-legend" aria-label={t("Légende du P&ID")}><span><i className="legend-pipe" />{t("Conduite")}</span><span><i className="legend-signal" />Signal</span><span><i className="legend-active" />{t("Flux animé")}</span>{usedServices.map(service => <span key={service.id} className="pid-legend-service"><i aria-hidden="true" style={{ borderColor: project.pid_drawing?.color_mode === 'monochrome' ? '#000000' : service.color }} /><code>{service.code}</code>{t(service.label)}</span>)}{usedServices.length > 0 && <small>{t("Couleurs de service : convention du projet")}</small>}{conventionsError && <small role="status">{t("Références des services indisponibles. Rechargez la page pour réessayer.")}</small>}</div>
+      <div className="canvas-caption"><span>{visibleEquipment.length}  {t("équipements visibles ·")} {edges.length}  {t("liaisons")}</span><span>{t("Modèle de procédé simplifié")}</span></div>
     </div>
 
     {building && inspector}
@@ -342,6 +346,7 @@ function Canvas({ project, state, catalog, locked, online, unavailable, onChange
 }
 
 function ConnectionInspector({ project, catalog, id, locked, onChange, onClose }: { project: Project; catalog: CatalogItem[]; id: string; locked: boolean; onChange: Props['onChange']; onClose: () => void }) {
+  useLocale();
   const { conventions, error: conventionsError } = usePidConventions();
   const connection = project.connections.find(connection => connection.id === id);
   if (!connection) return null;
@@ -352,26 +357,27 @@ function ConnectionInspector({ project, catalog, id, locked, onChange, onClose }
     const ports = equipment ? drawingDefinition(symbols, equipment)?.ports ?? [] : [];
     const key = side === 'source' ? 'source_port' : 'target_port';
     const current = connection[key] ?? '';
-    return <label>{side === 'source' ? 'Piquage source' : 'Piquage cible'}<select disabled={locked || !ports.length} value={current} onChange={event => change({ [key]: event.target.value })}>
-      <option value="">Raccord automatique</option>{current && !ports.some(port => port.id === current) && <option value={current}>{current} · source conservée</option>}
-      {ports.map(port => <option key={port.id} value={port.id}>{port.id} · {port.label}</option>)}
-    </select>{current && !ports.some(port => port.id === current) && <span className="pid-port-warning" role="status">Piquage « {current} » conservé sans position connue. Raccord automatique affiché ; vérifiez le document source.</span>}</label>;
+    return <label>{side === 'source' ? t("Piquage source") : t("Piquage cible")}<select disabled={locked || !ports.length} value={current} onChange={event => change({ [key]: event.target.value })}>
+      <option value="">{t("Raccord automatique")}</option>{current && !ports.some(port => port.id === current) && <option value={current}>{current}  {t("· source conservée")}</option>}
+      {ports.map(port => <option key={port.id} value={port.id}>{port.id} · {t(port.label)}</option>)}
+    </select>{current && !ports.some(port => port.id === current) && <span className="pid-port-warning" role="status">{t("Piquage «")} {current}  {t("» conservé sans position connue. Raccord automatique affiché ; vérifiez le document source.")}</span>}</label>;
   };
-  return <><div className="panel-title">Liaison <button className="icon-button" onClick={onClose} aria-label="Fermer les propriétés"><X size={16} /></button></div>
+  return <><div className="panel-title">{t("Liaison")} <button className="icon-button" onClick={onClose} aria-label={t("Fermer les propriétés")}><X size={16} /></button></div>
     <div className="inspector-body"><p className="small-muted">{project.equipment.find(e => e.id === connection.source)?.name} → {project.equipment.find(e => e.id === connection.target)?.name}</p>
-      <label>Libellé<input disabled={locked} value={connection.label} onChange={event => change({ label: event.target.value })} /></label>
-      <label>Service de la liaison<select aria-label="Service de la liaison" disabled={locked || !conventions} value={connection.service ?? 'unspecified'} onChange={event => change({ service: event.target.value as typeof connection.service })}>{!conventions && <option value={connection.service ?? 'unspecified'}>{connection.service && connection.service !== 'unspecified' ? connection.service : 'Non renseigné'}</option>}{conventions?.services.map(service => <option key={service.id} value={service.id}>{service.code ? `${service.code} · ` : ''}{service.label}</option>)}</select></label>
-      {conventionsError && <p className="pid-port-warning" role="status">Services indisponibles : {conventionsError}</p>}
-      {serviceDefinition(conventions, connection.service) && <p className="pid-selected-service"><i aria-hidden="true" style={{ backgroundColor: serviceDefinition(conventions, connection.service)!.color }} /><code>{serviceCode(conventions, connection.service) || '—'}</code>{serviceDefinition(conventions, connection.service)!.label}</p>}
-      <p className="small-muted">Couleur et code suivent la convention du projet. Le service est déclaré, sans déduction de température ni effet sur le modèle physique.</p>
+      <label>{t("Libellé")}<input disabled={locked} value={connection.label} onChange={event => change({ label: event.target.value })} /></label>
+      <label>{t("Service de la liaison")}<select aria-label={t("Service de la liaison")} disabled={locked || !conventions} value={connection.service ?? 'unspecified'} onChange={event => change({ service: event.target.value as typeof connection.service })}>{!conventions && <option value={connection.service ?? 'unspecified'}>{connection.service && connection.service !== 'unspecified' ? connection.service : t("Non renseigné")}</option>}{conventions?.services.map(service => <option key={service.id} value={service.id}>{service.code ? `${service.code} · ` : ''}{t(service.label)}</option>)}</select></label>
+      {conventionsError && <p className="pid-port-warning" role="status">{t("Services indisponibles :")} {conventionsError}</p>}
+      {serviceDefinition(conventions, connection.service) && <p className="pid-selected-service"><i aria-hidden="true" style={{ backgroundColor: serviceDefinition(conventions, connection.service)!.color }} /><code>{serviceCode(conventions, connection.service) || '—'}</code>{t(serviceDefinition(conventions, connection.service)!.label)}</p>}
+      <p className="small-muted">{t("Couleur et code suivent la convention du projet. Le service est déclaré, sans déduction de température ni effet sur le modèle physique.")}</p>
       {endpoint('source')}{endpoint('target')}
-      <label className="check-label"><input type="checkbox" disabled={locked} checked={connection.directed} onChange={event => change({ directed: event.target.checked })} />Afficher la direction</label>
-      <p className="small-muted">Cette ligne décrit le P&ID. Elle ne modifie pas les groupes de débit du modèle.</p>
-      <button className="danger-text" disabled={locked} onClick={() => { onChange(project => ({ ...project, connections: project.connections.filter(connection => connection.id !== id) })); onClose(); }}><Unlink size={15} />Supprimer la liaison</button>
+      <label className="check-label"><input type="checkbox" disabled={locked} checked={connection.directed} onChange={event => change({ directed: event.target.checked })} />{t("Afficher la direction")}</label>
+      <p className="small-muted">{t("Cette ligne décrit le P&ID. Elle ne modifie pas les groupes de débit du modèle.")}</p>
+      <button className="danger-text" disabled={locked} onClick={() => { onChange(project => ({ ...project, connections: project.connections.filter(connection => connection.id !== id) })); onClose(); }}><Unlink size={15} />{t("Supprimer la liaison")}</button>
     </div></>;
 }
 
 function Inspector({ equipment, project, state, catalog, locked, online, unavailable, onChange, onError, onSnapshot, onClose, showForces = true }: Props & { equipment: Equipment; onClose: () => void; showForces?: boolean }) {
+  useLocale();
   const item = catalog.find(item => item.type === equipment.type);
   const documentary = equipment.type === 'pid_symbol';
   const modelled = physicalMultiport(equipment.type);
@@ -409,7 +415,7 @@ function Inspector({ equipment, project, state, catalog, locked, online, unavail
   };
   const renderParameter = ([key, value]: [string, string | number | boolean]) => {
     const spec = item?.parameters[key];
-    const label = spec?.label ?? key;
+    const label = t(spec?.label ?? key);
     const tankReference = key === 'tank_id' || key.endsWith('_tank_id');
     const flowSource = key.endsWith('_flow_equipment');
     const flowField = key.endsWith('_flow_field');
@@ -418,7 +424,7 @@ function Inspector({ equipment, project, state, catalog, locked, online, unavail
     const references = project.equipment.filter(entry => entry.id !== equipment.id && (tankReference ? entry.type === 'tank' : flowSource ? FLOW_SOURCES.includes(entry.type) : entry.type !== 'pid_symbol'));
     const reference = tankReference || flowSource || key === 'source_equipment';
     const fields = source?.type === 'valve_three_way' ? ['flow_l_s', 'flow_a_l_s', 'flow_b_l_s'] : ['flow_l_s'];
-    const options = flowField ? fields.map(field => ({ value: field, label: field === 'flow_a_l_s' ? 'Débit branche A' : field === 'flow_b_l_s' ? 'Débit branche B' : 'Débit total' })) : equipment.type === 'valve_three_way' && key === 'mode' ? [{ value: 'diverting', label: 'Dérivation AB → A + B' }, { value: 'mixing', label: 'Mélange A + B → AB' }] : spec?.options;
+    const options = flowField ? fields.map(field => ({ value: field, label: field === 'flow_a_l_s' ? t("Débit branche A") : field === 'flow_b_l_s' ? t("Débit branche B") : t("Débit total") })) : equipment.type === 'valve_three_way' && key === 'mode' ? [{ value: 'diverting', label: t("Dérivation AB → A + B") }, { value: 'mixing', label: t("Mélange A + B → AB") }] : spec?.options;
     const sourceConflict = flowSource && Boolean(value && equipment.bindings[key.replace('_flow_equipment', '_flow_command')]);
     return <label key={key} className={typeof value === 'boolean' ? 'check-label' : ''}>
       {typeof value !== 'boolean' && <span>{label}{spec?.unit && <small>{spec.unit === 'degC' ? '°C' : spec.unit}</small>}</span>}
@@ -427,80 +433,80 @@ function Inspector({ equipment, project, state, catalog, locked, online, unavail
           const params = { ...equipment.params, [key]: event.target.value };
           if (flowSource && project.equipment.find(entry => entry.id === event.target.value)?.type !== 'valve_three_way') params[key.replace('_flow_equipment', '_flow_field')] = 'flow_l_s';
           change({ params });
-        }}><option value="">{flowSource ? 'Débit constant ou commande PLC' : '— Choisir —'}</option>{value && !references.some(entry => entry.id === value) && <option value={String(value)}>{String(value)} · à vérifier</option>}{references.map(entry => <option key={entry.id} value={entry.id}>{entry.name}</option>)}</select>
-          : options ? <select aria-label={label} disabled={locked || flowField && !sourceId} value={String(value)} onChange={event => change({ params: { ...equipment.params, [key]: event.target.value } })}>{!options.some(option => (typeof option === 'string' ? option : option.value) === String(value)) && <option value={String(value)}>{String(value)} · à vérifier</option>}{options.map(option => <option key={typeof option === 'string' ? option : option.value} value={typeof option === 'string' ? option : option.value}>{typeof option === 'string' ? option : option.label}</option>)}</select>
+        }}><option value="">{flowSource ? t("Débit constant ou commande PLC") : t("— Choisir —")}</option>{value && !references.some(entry => entry.id === value) && <option value={String(value)}>{String(value)}  {t("· à vérifier")}</option>}{references.map(entry => <option key={entry.id} value={entry.id}>{entry.name}</option>)}</select>
+          : options ? <select aria-label={label} disabled={locked || flowField && !sourceId} value={String(value)} onChange={event => change({ params: { ...equipment.params, [key]: event.target.value } })}>{!options.some(option => (typeof option === 'string' ? option : option.value) === String(value)) && <option value={String(value)}>{String(value)}  {t("· à vérifier")}</option>}{options.map(option => <option key={typeof option === 'string' ? option : option.value} value={typeof option === 'string' ? option : option.value}>{t(typeof option === 'string' ? option : option.label)}</option>)}</select>
             : <input aria-label={label} disabled={locked} type={typeof value === 'number' ? 'number' : 'text'} step="any" min={spec?.min} max={spec?.max} value={String(value)} onChange={event => change({ params: { ...equipment.params, [key]: typeof value === 'number' ? Number(event.target.value) : event.target.value } })} />}
-      {sourceConflict && <span className="inline-error">Choisissez une source de débit ou une commande PLC pour ce circuit, puis retirez l’autre association.</span>}
+      {sourceConflict && <span className="inline-error">{t("Choisissez une source de débit ou une commande PLC pour ce circuit, puis retirez l’autre association.")}</span>}
     </label>;
   };
   const parameters = Object.entries({ ...item?.default_params, ...equipment.params });
   return <>
-    <div className="panel-title"><span>{equipment.name}</span><button className="icon-button" onClick={onClose} aria-label="Fermer les propriétés"><X size={16} /></button></div>
+    <div className="panel-title"><span>{equipment.name}</span><button className="icon-button" onClick={onClose} aria-label={t("Fermer les propriétés")}><X size={16} /></button></div>
     <div className="inspector-body">
-      <span className="type-label">{documentary ? definition?.label ?? item?.label : item?.label ?? TYPE_LABELS[equipment.type]}</span>
-      <label>Nom / repère<input disabled={locked} value={equipment.name} onChange={event => change({ name: event.target.value })} /></label>
-      <label>Description<input disabled={locked} value={equipment.description ?? ''} placeholder="Fonction dans le procédé" onChange={event => change({ description: event.target.value })} /></label>
-      {!documentary && <label>Unité d’affichage<input disabled={locked} value={equipment.unit ?? ''} placeholder="%, L, bar…" onChange={event => change({ unit: event.target.value })} /></label>}
+      <span className="type-label">{t((documentary ? definition?.label ?? item?.label : item?.label) ?? TYPE_LABELS[equipment.type])}</span>
+      <label>{t("Nom / repère")}<input disabled={locked} value={equipment.name} onChange={event => change({ name: event.target.value })} /></label>
+      <label>{t("Description")}<input disabled={locked} value={equipment.description ?? ''} placeholder={t("Fonction dans le procédé")} onChange={event => change({ description: event.target.value })} /></label>
+      {!documentary && <label>{t("Unité d’affichage")}<input disabled={locked} value={equipment.unit ?? ''} placeholder={t("%, L, bar…")} onChange={event => change({ unit: event.target.value })} /></label>}
 
-      {documentary && <section className="pid-documentary-details" aria-label="Symbole documentaire">
-        <strong>Non simulé</strong><p>Ce symbole décrit le dessin. Aucun débit, température, mélange ou état physique n’est calculé.</p>
-        {definition?.instrument_code && <p>Code d’instrumentation : <code>{definition.instrument_code}</code>. Le numéro de boucle et le repère restent à définir dans la convention du projet.</p>}
-        {definition?.source && <p className="pid-symbol-source">Symbole adapté de <a href={/^https?:\/\//i.test(definition.source.url) ? definition.source.url : undefined} target="_blank" rel="noopener noreferrer">{definition.source.name}</a> · licence {definition.source.license}. {definition.source.changes}</p>}
-        {definition?.references?.length ? <p className="small-muted">Références de vocabulaire : {definition.references.join(', ')}. La source et la portée sont consultables dans le catalogue P&ID.</p> : null}
-        {equipment.source_kind && <p className="pid-source-kind">Type source conservé : <span>{equipment.source_kind}</span></p>}
-        <label>Rotation du symbole<select disabled={locked} value={equipment.rotation ?? 0} onChange={event => change({ rotation: Number(event.target.value) as PidRotation })}>{[0, 90, 180, 270].map(rotation => <option key={rotation} value={rotation}>{rotation}°</option>)}</select></label>
-        <h4>{definition?.ports.length ?? 0} piquages documentaires</h4>
-        {definition?.ports.map(port => <div className="pid-terminal-description" key={port.id}><code>{portLabel(port.id)}{portLabel(port.id) !== port.id && <small> · {port.id}</small>}</code><span>{port.label}</span></div>)}
-        {definition?.ports.some(port => port.id.startsWith('primary_')) && <p>Les circuits primaire et secondaire restent distincts. Les quatre piquages n’établissent aucun transfert thermique.</p>}
-        {definition?.ports.some(port => port.id === 'AB') && <p>AB est le raccord commun ; A et B sont les branches. Le sens et la fonction de mélange ou de diversion restent à vérifier sur le plan.</p>}
+      {documentary && <section className="pid-documentary-details" aria-label={t("Symbole documentaire")}>
+        <strong>{t("Non simulé")}</strong><p>{t("Ce symbole décrit le dessin. Aucun débit, température, mélange ou état physique n’est calculé.")}</p>
+        {definition?.instrument_code && <p>{t("Code d’instrumentation :")} <code>{definition.instrument_code}</code>{t(". Le numéro de boucle et le repère restent à définir dans la convention du projet.")}</p>}
+        {definition?.source && <p className="pid-symbol-source">{t("Symbole adapté de")} <a href={/^https?:\/\//i.test(definition.source.url) ? definition.source.url : undefined} target="_blank" rel="noopener noreferrer">{definition.source.name}</a>  {t("· licence")} {definition.source.license}. {t(definition.source.changes)}</p>}
+        {definition?.references?.length ? <p className="small-muted">{t("Références de vocabulaire :")} {definition.references.join(', ')}{t(". La source et la portée sont consultables dans le catalogue P&ID.")}</p> : null}
+        {equipment.source_kind && <p className="pid-source-kind">{t("Type source conservé :")} <span>{equipment.source_kind}</span></p>}
+        <label>{t("Rotation du symbole")}<select disabled={locked} value={equipment.rotation ?? 0} onChange={event => change({ rotation: Number(event.target.value) as PidRotation })}>{[0, 90, 180, 270].map(rotation => <option key={rotation} value={rotation}>{rotation}°</option>)}</select></label>
+        <h4>{definition?.ports.length ?? 0}  {t("piquages documentaires")}</h4>
+        {definition?.ports.map(port => <div className="pid-terminal-description" key={port.id}><code>{portLabel(port.id)}{portLabel(port.id) !== port.id && <small> · {port.id}</small>}</code><span>{t(port.label)}</span></div>)}
+        {definition?.ports.some(port => port.id.startsWith('primary_')) && <p>{t("Les circuits primaire et secondaire restent distincts. Les quatre piquages n’établissent aucun transfert thermique.")}</p>}
+        {definition?.ports.some(port => port.id === 'AB') && <p>{t("AB est le raccord commun ; A et B sont les branches. Le sens et la fonction de mélange ou de diversion restent à vérifier sur le plan.")}</p>}
       </section>}
 
-      {modelled && <section className="pid-model-details" aria-label="Modèle physique simplifié"><strong>Modèle simulé</strong>
-        {equipment.type === 'heat_exchanger' ? <p>Deux circuits liquides mélangés, à volumes constants. Les conditions d’entrée et les sources de débit se règlent ci-dessous. Les tuyaux du dessin n’imposent aucun débit.</p> : <p>AB est le raccord commun. À 0 %, tout le débit passe par B ; à 100 %, par A. Les trois cuves choisies déterminent le transfert en mélange ou en dérivation.</p>}
-        <label>Rotation du symbole<select disabled={locked} value={equipment.rotation ?? 0} onChange={event => change({ rotation: Number(event.target.value) as PidRotation })}>{[0, 90, 180, 270].map(rotation => <option key={rotation} value={rotation}>{rotation}°</option>)}</select></label>
+      {modelled && <section className="pid-model-details" aria-label={t("Modèle physique simplifié")}><strong>{t("Modèle simulé")}</strong>
+        {equipment.type === 'heat_exchanger' ? <p>{t("Deux circuits liquides mélangés, à volumes constants. Les conditions d’entrée et les sources de débit se règlent ci-dessous. Les tuyaux du dessin n’imposent aucun débit.")}</p> : <p>{t("AB est le raccord commun. À 0 %, tout le débit passe par B ; à 100 %, par A. Les trois cuves choisies déterminent le transfert en mélange ou en dérivation.")}</p>}
+        <label>{t("Rotation du symbole")}<select disabled={locked} value={equipment.rotation ?? 0} onChange={event => change({ rotation: Number(event.target.value) as PidRotation })}>{[0, 90, 180, 270].map(rotation => <option key={rotation} value={rotation}>{rotation}°</option>)}</select></label>
         <PhysicalReadings equipment={equipment} state={state?.equipment[equipment.id] ?? {}} unavailable={Boolean(unavailable)} />
-        {equipment.type === 'heat_exchanger' && <p>Puissance positive : transfert du primaire vers le secondaire ; négative : transfert inverse. Aucun changement de phase ni calcul de pression.</p>}
+        {equipment.type === 'heat_exchanger' && <p>{t("Puissance positive : transfert du primaire vers le secondaire ; négative : transfert inverse. Aucun changement de phase ni calcul de pression.")}</p>}
       </section>}
 
       <AnimationEditor equipment={equipment} project={project} state={state} locked={locked} onChange={animation => change({ animation })} />
 
-      {!documentary && <><h4>Paramètres du modèle</h4>
-      {equipment.type === 'heat_exchanger' ? <>{['primary', 'secondary', 'shared'].map(group => <fieldset className="pid-parameter-group" key={group}><legend>{group === 'primary' ? 'Circuit primaire' : group === 'secondary' ? 'Circuit secondaire' : 'Échange thermique'}</legend>{parameters.filter(([key]) => group === 'shared' ? !key.includes('primary') && !key.includes('secondary') : key.includes(group)).map(renderParameter)}</fieldset>)}</> : parameters.map(renderParameter)}
+      {!documentary && <><h4>{t("Paramètres du modèle")}</h4>
+      {equipment.type === 'heat_exchanger' ? <>{['primary', 'secondary', 'shared'].map(group => <fieldset className="pid-parameter-group" key={group}><legend>{group === 'primary' ? t("Circuit primaire") : group === 'secondary' ? t("Circuit secondaire") : t("Échange thermique")}</legend>{parameters.filter(([key]) => group === 'shared' ? !key.includes('primary') && !key.includes('secondary') : key.includes(group)).map(renderParameter)}</fieldset>)}</> : parameters.map(renderParameter)}
 
-      <h4>Variables associées</h4>
-      <p className="small-muted">Entrée = capteur vers PLC.<br />Sortie = commande du PLC.</p>
-      {equipment.type === 'heat_exchanger' && <p className="small-muted">Les commandes PLC de débit et de température sont facultatives et remplacent les constantes correspondantes. Le bouton de création prépare uniquement les mesures simulées.</p>}
+      <h4>{t("Variables associées")}</h4>
+      <p className="small-muted">{t("Entrée = capteur vers PLC.")}<br />{t("Sortie = commande du PLC.")}</p>
+      {equipment.type === 'heat_exchanger' && <p className="small-muted">{t("Les commandes PLC de débit et de température sont facultatives et remplacent les constantes correspondantes. Le bouton de création prépare uniquement les mesures simulées.")}</p>}
       {Object.entries(item?.ports ?? {}).map(([port, spec]) => {
         const tagId = equipment.bindings[port] ?? '';
         const tag = project.tags.find(tag => tag.id === tagId);
         const incompatible = Boolean(tagId && (!tag || tag.direction !== spec.direction || !spec.data_types.includes(tag.data_type)));
         return <div className="binding-field" key={port}>
-          <label><span>{spec.label ?? port}{spec.required && <em> *</em>}<small>{spec.direction === 'input' ? '→ PLC' : '← PLC'}</small></span>
+          <label><span>{t(spec.label ?? port)}{spec.required && <em> *</em>}<small>{spec.direction === 'input' ? '→ PLC' : '← PLC'}</small></span>
             <select disabled={locked} aria-invalid={incompatible || (spec.required && !tagId)} className={incompatible || (spec.required && !tagId) ? 'missing' : ''} value={tagId} onChange={event => { const bindings = { ...equipment.bindings }; if (event.target.value) bindings[port] = event.target.value; else delete bindings[port]; change({ bindings }); }}>
-              <option value="">— Non associé —</option>{incompatible && <option value={tagId} disabled>{tag?.name ?? tagId} · incompatible</option>}{project.tags.filter(tag => tag.direction === spec.direction && spec.data_types.includes(tag.data_type)).map(tag => <option key={tag.id} value={tag.id}>{tag.name}</option>)}
+              <option value="">{t("— Non associé —")}</option>{incompatible && <option value={tagId} disabled>{tag?.name ?? tagId}  {t("· incompatible")}</option>}{project.tags.filter(tag => tag.direction === spec.direction && spec.data_types.includes(tag.data_type)).map(tag => <option key={tag.id} value={tag.id}>{tag.name}</option>)}
             </select>
           </label>
-          {incompatible && <p className="inline-error">Association incompatible : choisissez une variable {spec.data_types.join(' / ')} de sens {spec.direction === 'input' ? 'entrée PLC' : 'sortie PLC'}.</p>}
-          {equipment.type === 'heat_exchanger' && port.endsWith('_flow_command') && tagId && equipment.params[port.replace('_flow_command', '_flow_equipment')] && <p className="inline-error">Une source de débit est déjà choisie pour ce circuit. Retirez cette source ou cette commande PLC.</p>}
+          {incompatible && <p className="inline-error">{t("Association incompatible : choisissez une variable")} {spec.data_types.join(' / ')}  {t("de sens")} {spec.direction === 'input' ? t("entrée PLC") : t("sortie PLC")}.</p>}
+          {equipment.type === 'heat_exchanger' && port.endsWith('_flow_command') && tagId && equipment.params[port.replace('_flow_command', '_flow_equipment')] && <p className="inline-error">{t("Une source de débit est déjà choisie pour ce circuit. Retirez cette source ou cette commande PLC.")}</p>}
           {tag && <div className="binding-value"><span>{tag.data_type}</span><strong>{fmt(state?.tags[tag.id]?.value ?? tag.initial_value)} {tag.unit}</strong></div>}
-          {showForces && tag?.direction === 'input' && state?.run_id && <ForceField key={tag.id} tag={tag} state={state} unavailable={unavailable ?? (incompatible ? 'Associez une variable compatible avant de forcer la mesure.' : undefined)} onError={onError} onSnapshot={onSnapshot} />}
+          {showForces && tag?.direction === 'input' && state?.run_id && <ForceField key={tag.id} tag={tag} state={state} unavailable={unavailable ?? (incompatible ? t("Associez une variable compatible avant de forcer la mesure.") : undefined)} onError={onError} onSnapshot={onSnapshot} />}
         </div>;
       })}
-      {!locked && <button className="button compact-button full-width" onClick={createTags} disabled={project.tags.length >= 200}><WandSparkles size={14} />Créer les tags manquants</button>}
+      {!locked && <button className="button compact-button full-width" onClick={createTags} disabled={project.tags.length >= 200}><WandSparkles size={14} />{t("Créer les tags manquants")}</button>}
       </>}
 
       {(FAULTS[equipment.type]?.length ?? 0) > 0 && <>
-        <h4>Injection de défaut</h4>
-        {waitingForCycle && <p className="small-muted">STEP en attente du cycle d’échange. Commandes I/O temporairement suspendues.</p>}
-        <select aria-label="Type de défaut" value={faultKind} onChange={event => { setFaultKind(event.target.value); setFaultValue(event.target.value === 'fouling' ? '50' : ''); }}>{FAULTS[equipment.type]?.map(fault => <option key={fault.key} value={fault.key}>{fault.label}</option>)}</select>
-        {faultKind === 'fouling' && <label>Perte d’échange thermique (%)<input type="number" min="0" max="100" step="any" value={faultValue} onChange={event => setFaultValue(event.target.value)} /><small>100 % annule l’échange entre les circuits.</small></label>}
-        {['out_of_range', 'valve_stuck'].includes(faultKind) && <label>Valeur {faultKind === 'valve_stuck' ? 'de position (%)' : 'hors plage'}<input type="number" step="any" value={faultValue} placeholder={faultKind === 'valve_stuck' ? '0' : '120'} onChange={event => setFaultValue(event.target.value)} /></label>}
-        <div className="button-row"><button className="button warning-button compact-button" disabled={!online || !state?.run_id || !['running', 'paused'].includes(state.status) || state.scenario.state === 'completed' || busy || waitingForCycle || faultKind === 'fouling' && (faultValue === '' || !Number.isFinite(Number(faultValue)) || Number(faultValue) < 0 || Number(faultValue) > 100)} onClick={() => void mutate('/fault', 'POST', { equipment_id: equipment.id, kind: faultKind, ...(faultValue !== '' ? { value: Number(faultValue) } : {}) })}><Zap size={14} />Injecter</button>
-          <button className="button compact-button" disabled={!online || !Object.keys(faults).length || busy || waitingForCycle} onClick={() => void mutate(`/fault/${encodeURIComponent(equipment.id)}`, 'DELETE')}><RotateCcw size={14} />Lever</button></div>
-        {Object.keys(faults).length > 0 && <div className="active-faults">{Object.keys(faults).map(key => <span key={key}>{FAULTS[equipment.type]?.find(fault => fault.key === key)?.label ?? key}</span>)}</div>}
-        {!state?.run_id && <p className="small-muted">Démarrez un essai pour injecter un défaut.</p>}
+        <h4>{t("Injection de défaut")}</h4>
+        {waitingForCycle && <p className="small-muted">{t("STEP en attente du cycle d’échange. Commandes I/O temporairement suspendues.")}</p>}
+        <select aria-label={t("Type de défaut")} value={faultKind} onChange={event => { setFaultKind(event.target.value); setFaultValue(event.target.value === 'fouling' ? '50' : ''); }}>{FAULTS[equipment.type]?.map(fault => <option key={fault.key} value={fault.key}>{t(fault.label)}</option>)}</select>
+        {faultKind === 'fouling' && <label>{t("Perte d’échange thermique (%)")}<input type="number" min="0" max="100" step="any" value={faultValue} onChange={event => setFaultValue(event.target.value)} /><small>{t("100 % annule l’échange entre les circuits.")}</small></label>}
+        {['out_of_range', 'valve_stuck'].includes(faultKind) && <label>{t("Valeur")} {faultKind === 'valve_stuck' ? t("de position (%)") : t('hors plage')}<input type="number" step="any" value={faultValue} placeholder={faultKind === 'valve_stuck' ? '0' : '120'} onChange={event => setFaultValue(event.target.value)} /></label>}
+        <div className="button-row"><button className="button warning-button compact-button" disabled={!online || !state?.run_id || !['running', 'paused'].includes(state.status) || state.scenario.state === 'completed' || busy || waitingForCycle || faultKind === 'fouling' && (faultValue === '' || !Number.isFinite(Number(faultValue)) || Number(faultValue) < 0 || Number(faultValue) > 100)} onClick={() => void mutate('/fault', 'POST', { equipment_id: equipment.id, kind: faultKind, ...(faultValue !== '' ? { value: Number(faultValue) } : {}) })}><Zap size={14} />{t("Injecter")}</button>
+          <button className="button compact-button" disabled={!online || !Object.keys(faults).length || busy || waitingForCycle} onClick={() => void mutate(`/fault/${encodeURIComponent(equipment.id)}`, 'DELETE')}><RotateCcw size={14} />{t("Lever")}</button></div>
+        {Object.keys(faults).length > 0 && <div className="active-faults">{Object.keys(faults).map(key => <span key={key}>{t(FAULTS[equipment.type]?.find(fault => fault.key === key)?.label ?? key)}</span>)}</div>}
+        {!state?.run_id && <p className="small-muted">{t("Démarrez un essai pour injecter un défaut.")}</p>}
       </>}
-      <div className="inspector-footer"><span className="mono">{equipment.id}</span><button className="danger-text" disabled={locked} onClick={() => { if (window.confirm(`Supprimer ${equipment.name} et ses liaisons graphiques ? Ses tags seront conservés.`)) { onChange(project => ({ ...project, equipment: project.equipment.filter(entry => entry.id !== equipment.id), connections: project.connections.filter(connection => connection.source !== equipment.id && connection.target !== equipment.id) })); onClose(); } }}><Trash2 size={14} />Supprimer</button></div>
+      <div className="inspector-footer"><span className="mono">{equipment.id}</span><button className="danger-text" disabled={locked} onClick={() => { if (window.confirm(t("Supprimer {0} et ses liaisons graphiques ? Ses tags seront conservés.", { "0": String(equipment.name) }))) { onChange(project => ({ ...project, equipment: project.equipment.filter(entry => entry.id !== equipment.id), connections: project.connections.filter(connection => connection.source !== equipment.id && connection.target !== equipment.id) })); onClose(); } }}><Trash2 size={14} />{t("Supprimer")}</button></div>
     </div>
   </>;
 }

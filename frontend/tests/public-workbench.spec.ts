@@ -157,17 +157,19 @@ test('archiver puis restaurer dans un nouveau dossier conserve les preuves et re
     await expect(stale.getByLabel('Nom du projet')).toHaveValue('Brouillon de l’espace original');
     await stale.getByRole('button', { name: 'Fermer le message d’erreur', exact: true }).click();
     await stale.getByRole('button', { name: 'Tendances & rapport', exact: true }).click();
-    await stale.getByRole('button', { name: 'Historique', exact: true }).click();
     const staleDownloads: string[] = []; stale.on('download', file => staleDownloads.push(file.suggestedFilename()));
-    const rejectedExport = Promise.race([
-      stale.waitForResponse(response => response.url().endsWith(`/api/runs/${runId}/json`)).then(response => ({ kind: 'response', status: response.status() })),
-      stale.waitForEvent('download').then(file => ({ kind: 'download', filename: file.suggestedFilename() })),
-    ]);
-    await stale.locator('.saved-run').first().getByRole('button', { name: 'JSON', exact: true }).click();
-    expect(await rejectedExport).toEqual({ kind: 'response', status: 409 });
-    await expect(stale.getByRole('dialog')).toHaveCount(0);
-    await expect(stale.getByRole('alert')).toContainText('autre onglet');
+    const staleExports: string[] = [];
+    stale.on('request', request => { if (/\/api\/runs\/[^/]+\/(?:json|csv|report)(?:\?|$)/.test(request.url())) staleExports.push(request.url()); });
+    const rejectedHistory = stale.waitForResponse(response => new URL(response.url()).pathname === '/api/runs/page');
+    await stale.getByRole('button', { name: 'Historique', exact: true }).click();
+    expect((await rejectedHistory).status()).toBe(409);
+    await expect(stale.getByRole('dialog').getByRole('alert')).toContainText('Le dossier actif a changé');
+    await expect(stale.locator('.saved-run')).toHaveCount(0);
+    await expect(stale.getByRole('dialog').getByRole('button', { name: 'JSON', exact: true })).toHaveCount(0);
+    expect(staleExports).toEqual([]);
     expect(staleDownloads).toEqual([]);
+    await stale.getByRole('button', { name: 'Fermer l’historique', exact: true }).click();
+    await expect(stale.getByLabel('Nom du projet')).toHaveValue('Brouillon de l’espace original');
     expect((await (await request.get('/api/project')).json()).name).toBe(project.name);
     expect((await request.get('/api/project')).headers()['x-fat-project-revision']).toBe(restored.headers()['x-fat-project-revision']);
     await page.getByRole('button', { name: 'Ouvrir', exact: true }).click();

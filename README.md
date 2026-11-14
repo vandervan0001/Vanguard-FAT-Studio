@@ -5,6 +5,8 @@
 
 # Vanguard FAT Studio
 
+**Français** · [English](README.en.md)
+
 **Un banc local pour tester un programme PLC avant d’avoir l’installation sous la main.**
 
 Reliez une CPU virtuelle à un procédé simulé. Envoyez vos entrées, suivez les commandes et les retours sur le P&ID, puis rejouez le scénario ou déroulez la FAT pas à pas. Le code du banc est gratuit et sous [licence MIT](LICENSE).
@@ -20,6 +22,8 @@ Reliez une CPU virtuelle à un procédé simulé. Envoyez vos entrées, suivez l
 3. Dans [le banc local](http://127.0.0.1:8765), ouvrez la **démo laboratoire** et choisissez le scénario **Alimentation de la cuve source**. Cliquez sur **Préparer la vue**, puis sur **Démarrer**.
 
 La démo fournit trois cuves, quatre pompes, huit vannes et 75 variables. Le programme de démonstration fournit les commandes et le banc simule les niveaux et retours. Essayez un stimulus analogique de 12 mA et suivez le résultat dans les tendances.
+
+Le sélecteur **FR / EN** du bandeau change immédiatement la langue de l’interface et mémorise le choix dans le navigateur. Les noms, instructions de scénarios, observations et preuves conservent le texte saisi par leurs auteurs. Le [guide utilisateur anglais](docs/USER_GUIDE.en.md) est disponible dans le même dépôt.
 
 Sous Linux ou macOS, lancez `bash scripts/start.sh` depuis les sources avec Python 3.12. Le [guide d’installation](docs/INSTALLATION.md) couvre aussi la construction du portable Windows et les kits hors ligne.
 

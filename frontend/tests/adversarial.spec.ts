@@ -68,28 +68,34 @@ test('un ancien polling arrivé après Pause ne remet jamais l’écran en cours
   const hasCaptured = new Promise<void>(resolve => { captured = resolve; });
   let release!: () => void;
   const mayRelease = new Promise<void>(resolve => { release = resolve; });
-  let delivered!: () => void;
-  const hasDelivered = new Promise<void>(resolve => { delivered = resolve; });
+  let nextPoll!: () => void;
+  const hasNextPoll = new Promise<void>(resolve => { nextPoll = resolve; });
+  let finish!: () => void;
+  const mayFinish = new Promise<void>(resolve => { finish = resolve; });
   let first = true;
   await page.route('**/api/state', async route => {
-    if (!first) { await route.abort(); return; }
+    if (!first) { nextPoll(); await mayFinish; await route.abort(); return; }
     first = false;
     const response = await route.fetch();
     expect((await response.json()).status).toBe('running');
     captured();
     await mayRelease;
     await route.fulfill({ response });
-    delivered();
   });
-  await hasCaptured;
-  await page.getByRole('button', { name: 'Mettre en pause', exact: true }).click();
-  await expect(page.locator('.status-badge')).toHaveText('En pause');
-  release();
-  await hasDelivered;
-  // Give the deliberately obsolete response time to reach React, before another poll.
-  await page.waitForTimeout(100);
-  expect(await page.locator('.status-badge').textContent()).toBe('En pause');
-  await expect(page.getByRole('button', { name: 'Reprendre', exact: true })).toBeEnabled();
+  try {
+    await hasCaptured;
+    await page.getByRole('button', { name: 'Mettre en pause', exact: true }).click();
+    await expect(page.locator('.status-badge')).toHaveText('En pause');
+    release();
+    // Polls are serial: the next request proves the obsolete response was consumed.
+    // Hold it without a success or network error that could change the tested state.
+    await hasNextPoll;
+    expect(await page.locator('.status-badge').textContent()).toBe('En pause');
+    await expect(page.getByRole('button', { name: 'Reprendre', exact: true })).toBeEnabled();
+  } finally {
+    release(); finish();
+    await page.unrouteAll({ behavior: 'wait' });
+  }
 });
 
 test('enregistrer ou valider un projet inchangé conserve l’essai arrêté et ses exports', async ({ page, request }) => {

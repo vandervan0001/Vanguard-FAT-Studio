@@ -146,6 +146,7 @@ def parser() -> argparse.ArgumentParser:
     pid_prepare.add_argument("--output", type=Path, required=True)
     pid_export = commands.add_parser("pid-export")
     pid_export.add_argument("--format", choices=("svg", "pdf", "png", "dxf", "dwg", "json", "graph", "graphml", "csv", "drawio"), required=True)
+    pid_export.add_argument("--language", choices=("fr", "en"), default="fr", help="Langue des libellés du dessin uniquement (fr par défaut).")
     pid_export.add_argument("--output", type=Path, required=True)
     for name in ("project-export", "scenarios-export", "archive-export"):
         export_file = commands.add_parser(name)
@@ -185,6 +186,7 @@ def parser() -> argparse.ArgumentParser:
     export = commands.add_parser("export")
     export.add_argument("--run", required=True)
     export.add_argument("--kind", choices=("json", "csv", "report"), required=True)
+    export.add_argument("--language", choices=("fr", "en"), default="fr", help="Langue du rapport HTML uniquement (fr par défaut).")
     export.add_argument("--output", type=Path, required=True)
     return result
 
@@ -207,7 +209,10 @@ def main(argv=None) -> int:
                 raise ValueError("Choisir un nouveau fichier de sortie ; aucun export n'est écrasé.")
             warnings = []
             if command == "pid-export":
-                content, _ = client.request("/api/pid/export/" + args.format, headers=client.expected_headers(), binary=True)
+                path = "/api/pid/export/" + args.format
+                if args.language == "en":
+                    path += "?language=en"
+                content, _ = client.request(path, headers=client.expected_headers(), binary=True)
             else:
                 if args.file.stat().st_size > 20 * 1024 * 1024:
                     raise ValueError("Le fichier P&ID dépasse 20 Mo.")
@@ -248,9 +253,14 @@ def main(argv=None) -> int:
         elif command == "workspace-open":
             data = client.mutate("/api/workspaces/" + quote(args.id, safe="") + "/open", body={})
         elif command == "export":
+            if args.kind != "report" and args.language != "fr":
+                raise ValueError("--language en est réservé aux exports --kind report ; les preuves JSON et CSV restent inchangées.")
             if args.output.exists():
                 raise ValueError("Choisir un nouveau fichier de sortie ; aucun export existant n'est écrasé.")
-            data, _ = client.request(f"/api/runs/{quote(args.run, safe='')}/{args.kind}", headers=client.expected_headers(), binary=True)
+            path = f"/api/runs/{quote(args.run, safe='')}/{args.kind}"
+            if args.kind == "report" and args.language == "en":
+                path += "?language=en"
+            data, _ = client.request(path, headers=client.expected_headers(), binary=True)
             args.output.parent.mkdir(parents=True, exist_ok=True)
             with args.output.open("xb") as stream:
                 stream.write(data)

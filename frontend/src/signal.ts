@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import { fmt, type PreparedAction, type Scalar, type Tag } from './types';
 
 export const OPERATORS: Record<string, string> = { eq: '=', ne: '≠', gt: '>', ge: '≥', lt: '<', le: '≤' };
@@ -11,9 +12,9 @@ export function diagnosticProfile(tag: Tag, live: { value: Scalar; quality: stri
   const high = tag.signal.overflow_raw != null && live.value === tag.signal.overflow_raw;
   return low && high ? 'profile' : low ? 'low' : high ? 'high' : null;
 }
-export const diagnosticLabel = (kind: 'low' | 'high' | 'profile'): string => kind === 'low' ? 'Diagnostic bas' : kind === 'high' ? 'Diagnostic haut' : 'Diagnostic du profil';
+export const diagnosticLabel = (kind: 'low' | 'high' | 'profile'): string => kind === 'low' ? t("Diagnostic bas") : kind === 'high' ? t("Diagnostic haut") : t("Diagnostic du profil");
 export function stimulusUnits(tag: Tag): [PreparedAction['unit'], string][] {
-  return [['native', `Brut · ${tag.unit || tag.data_type}`], ...(tag.signal ? [['engineering', `Ingénierie · ${engineeringUnit(tag)}`], ['percent', 'Pourcentage · %'], ...(tag.signal.kind === '4-20mA' ? [['mA', 'Courant · mA']] : tag.signal.kind === '0-10V' ? [['V', 'Tension · V']] : [])] as [PreparedAction['unit'], string][] : [])];
+  return [['native', t("Brut · {p0}", { p0: tag.unit || tag.data_type })], ...(tag.signal ? [['engineering', t("Ingénierie · {p0}", { p0: engineeringUnit(tag) })], ['percent', t("Pourcentage · %")], ...(tag.signal.kind === '4-20mA' ? [['mA', t("Courant · mA")]] : tag.signal.kind === '0-10V' ? [['V', t("Tension · V")]] : [])] as [PreparedAction['unit'], string][] : [])];
 }
 
 // Match Python's nearest-even rounding at the declared integer signal boundary.
@@ -61,12 +62,12 @@ export function displayValue(tag: Tag, value: Scalar, unit: PreparedAction['unit
 export function electricalValue(tag: Tag, value: Scalar): Scalar { return displayValue(tag, value, signalUnit(tag)); }
 
 export function actionPreview(tag: Tag | undefined, action: PreparedAction): string {
-  if (!tag) return 'Variable à choisir';
-  if (action.action === 'release') return 'Retour à la mesure du modèle';
+  if (!tag) return t("Variable à choisir");
+  if (action.action === 'release') return t("Retour à la mesure du modèle");
   try {
     const raw = nativeValue(tag, action.value ?? tag.initial_value, action.unit, action.diagnostic);
     const code = action.diagnostic && action.unit === 'mA' && (action.value === 0 && tag.signal?.underflow_raw != null || action.value === 24 && tag.signal?.overflow_raw != null);
-    return `${fmt(raw, 5)} ${tag.unit || 'natif'} → ${tag.data_type}${action.diagnostic ? code ? ' · diagnostic, code du profil' : ' · diagnostic hors plage' : ''}`;
+    return `${fmt(raw, 5)} ${tag.unit || t("natif")} → ${tag.data_type}${action.diagnostic ? code ? t(" · diagnostic, code du profil") : t(" · diagnostic hors plage") : ''}`;
   }
-  catch (error) { return error instanceof Error ? error.message : String(error); }
+  catch (error) { return t(error instanceof Error ? error.message : String(error)); }
 }

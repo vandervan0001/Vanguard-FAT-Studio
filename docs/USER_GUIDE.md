@@ -1,5 +1,7 @@
 # Utiliser Vanguard FAT Studio
 
+Français · [English](USER_GUIDE.en.md)
+
 Vanguard FAT Studio est un banc d’essai local. Le programme PLC fournit ses commandes ; le modèle de procédé calcule les mesures, retours et défauts simulés, puis les renvoie au PLC par OPC UA. Le mode **Démonstration** utilise un contrôleur Python distinct pour essayer le banc sans Siemens.
 
 Ce guide décrit le parcours dans l’interface. Pour piloter le même banc avec votre propre assistant, lire [le démarrage IA](AI_QUICKSTART.md). Le [contrat de pilotage](AI_CONTROL.md) précise le CLI et l’API locale. Les limites de la démo PLC sont précisées dans [DEMO_PLC.md](DEMO_PLC.md). Les projets et scénarios utilisent le [format JSON versionné](FORMAT.md).
@@ -22,6 +24,8 @@ Dans le portable, remplacer `.venv\Scripts\python.exe` par `runtime\python.exe`.
 
 Le stockage habituel est `%LOCALAPPDATA%\FATStudio` sous Windows et `~/.fat-studio` ailleurs. `FAT_STUDIO_DATA` ou l’option CLI `--data-dir` choisit un autre dossier. Un seul processus serveur peut utiliser un même dossier de données.
 
+Le sélecteur **FR / EN** change la langue de l’interface et mémorise le choix dans le navigateur. Le projet, les brouillons et l’essai restent en place. Les noms de projet, documents importés, observations et preuves enregistrées conservent leur texte d’origine. La langue choisie détermine aussi les libellés du rapport FAT HTML téléchargé, sans traduire les preuves.
+
 ## 2. Repérer les commandes
 
 | Zone | Utilisation |
@@ -38,6 +42,8 @@ Le stockage habituel est `%LOCALAPPDATA%\FATStudio` sous Windows et `~/.fat-stud
 Le nom du mode doit correspondre à l’essai prévu. En **DÉMONSTRATION**, le pied de page indique un contrôleur de démonstration et aucun automate raccordé. Choisir V20/V21 dans Connexion ne convertit aucun projet Siemens.
 
 Pendant un essai en cours, la structure est verrouillée. **Pause** suspend les échanges et rend le constructeur accessible. Sans modification enregistrée, **Reprendre** continue le même essai. **Appliquer en pause** enregistre les modifications, clôture l’ancien essai sans verdict humain et conserve ses preuves ; le projet revient au repos. Un nouveau **Démarrer** ouvre ensuite un nouvel essai. Une pause ne met pas une CPU externe en STOP.
+
+Dans **Ouvrir**, rechercher les projets enregistrés et les dossiers FAT locaux par leur nom ou identifiant. Chaque liste indique le nombre de correspondances. Filtrer ne charge rien ; choisir ensuite explicitement le projet ou le dossier. Dans **Scénarios**, la recherche locale réduit la liste sans changer le scénario sélectionné ni son brouillon, même s’il est masqué par le filtre. Effacer la recherche pour retrouver toute la liste. Ces champs sont accessibles au clavier.
 
 ## 3. Réaliser un premier essai sans Siemens
 
@@ -92,6 +98,8 @@ Ces commandes sont disponibles pendant un essai en cours. Elles écrivent unique
 6. Cliquer **Modifier** pour changer la valeur maintenue ; utiliser **Libérer** pour rendre la mesure au modèle.
 
 Le curseur **Plage nominale** et les préréglages **0 %, 25 %, 50 %, 100 %** préparent la saisie ; cliquer ensuite **Forcer** ou **Modifier** pour l’appliquer. Déplacer le curseur seul ne change pas une entrée PLC. La saisie conserve l’unité sélectionnée et affiche la valeur brute préparée.
+
+Le texte préparé, l’unité et le choix diagnostic sont conservés entre les vues et les filtres dans cet onglet. Ils ne déclenchent aucune écriture en revenant sur la variable. Un changement d’essai, de type, de mapping, de bornes ou de conversion invalide la préparation et affiche un avertissement : vérifier la mesure et préparer à nouveau le stimulus. Charger un projet ou un dossier, ou recharger la page, efface ces préparations. Une perte de connexion seule ne les efface pas.
 
 Les 16 entrées analogiques du laboratoire déclarent leurs plages et disposent du curseur : niveaux bruts 4 à 20 mA, volumes en litres, demandes et retours de vitesse ou de position en pourcentage. Les unités proposées dépendent de chaque déclaration ; une tension n’est proposée que pour un signal `0-10V`.
 
@@ -188,7 +196,7 @@ Dans **Scénarios**, **Exporter tous les scénarios** produit une enveloppe JSON
 5. Pour les pompes/vannes, définir explicitement cuve associée, sens et groupe de débit. Pour un transfert, renseigner aussi la cuve source ; ne pas attendre qu’un trait du dessin crée ce bilan.
 6. Enregistrer avec le bouton ou `Ctrl+S` (`Cmd+S` sur macOS), puis valider dans **Connexion**.
 
-La bibliothèque comprend onze types de modèles : cuve, pompe, pompe à variateur, vanne TOR, vanne modulante, vanne trois voies, échangeur, capteur analogique, capteur binaire, bouton/contact et indicateur PLC. Elle propose aussi 41 familles documentaires. Les paramètres et ports disponibles dépendent du type. Le catalogue actif est aussi accessible par l’API pour un assistant. Les [modèles trois voies et thermique](PID_SIMULATION.md) déclarent leurs sources, unités et limites ; ils ne sont pas déduits des traits ou des symboles importés.
+La bibliothèque comprend onze types de modèles : cuve, pompe, pompe à variateur, vanne TOR, vanne modulante, vanne trois voies, échangeur, capteur analogique, capteur binaire, bouton/contact et indicateur PLC. Elle propose aussi 61 familles documentaires. Les paramètres et ports disponibles dépendent du type. Le catalogue actif est aussi accessible par l’API pour un assistant. Les [modèles trois voies et thermique](PID_SIMULATION.md) déclarent leurs sources, unités et limites ; ils ne sont pas déduits des traits ou des symboles importés.
 
 Les traits sont des connexions visuelles. Les groupes de débit explicitement déclarés fixent le calcul : minimum des capacités des équipements en série, somme des branches indépendantes. Lire [MODEL.md](MODEL.md) pour le bilan de cuve et les limites du modèle. Le P&ID ne calcule pas un réseau hydraulique général.
 
@@ -335,6 +343,8 @@ Fermer un onglet laisse le serveur actif. Fermer le serveur arrête le banc ; 
 
 Dans **Tendances & rapport**, sélectionner jusqu’à huit variables. Les courbes montrent une fenêtre récente, avec BOOL représenté par `0/1`. Les échantillons de chaque cycle restent dans SQLite indépendamment de cette fenêtre et du rafraîchissement de l’écran (500 ms).
 
+Le choix des courbes reste conservé en changeant de section dans ce projet chargé. Les courbes compactes d’un scénario gardent leur propre sélection. Une variable supprimée est retirée du choix ; les traces enregistrées restent intactes. Charger un autre projet ou dossier, ou recharger la page, réinitialise cette préférence de l’onglet.
+
 Ajouter un marqueur pour dater une observation sur le temps simulé. Saisir ensuite la conclusion humaine et cliquer **Enregistrer la conclusion** avant de télécharger le rapport final. Les champs modifiés mais non enregistrés restent un brouillon.
 
 | Export | Contenu et usage |
@@ -343,7 +353,11 @@ Ajouter un marqueur pour dater une observation sur le temps simulé. Saisir ensu
 | **Rapport FAT** | HTML imprimable : contexte, projet/cible, scénario, journal, contrôles et résultat utilisateur |
 | **Preuves JSON** | Instantané structuré : configuration et données enregistrées pour revue technique |
 
-L’export capture un instantané fini ; un essai encore actif continue après cette capture. Pour un dossier de clôture, arrêter ou terminer l’essai puis réexporter. Dans **Historique**, chaque essai conservé propose ses propres CSV, rapport et JSON, même après un reset ou un redémarrage.
+L’export capture un instantané fini ; un essai encore actif continue après cette capture. Pour un dossier de clôture, arrêter ou terminer l’essai puis réexporter. Dans **Historique**, chaque essai affiché propose ses propres CSV, rapport et JSON, même après un reset ou un redémarrage.
+
+Rechercher par projet, scénario, identifiant d’essai ou date UTC, puis filtrer séparément le **Statut technique** et le **Verdict humain**. Un essai arrêté ou terminé n’est pas nécessairement conforme : la conclusion du testeur reste distincte. La recherche parcourt tous les essais du dossier local, avec un compteur et des pages de 50. Les accents et la casse sont ignorés ; plusieurs mots doivent tous correspondre. **Effacer les filtres** restaure la recherche complète.
+
+Utiliser les commandes de page pour parcourir les résultats, puis **Actualiser** pour inclure de nouveaux essais. Les nouveaux enregistrements ne décalent pas les pages déjà consultées ; les statuts et verdicts peuvent toutefois évoluer entre deux lectures et modifier le total filtré. Les dates des cartes et la recherche de date utilisent UTC. Si le contexte a changé, relire explicitement la situation avant de reprendre la consultation. L’archive FAT inclut tous les essais du projet exporté. Ces filtres ne modifient ni les preuves ni le brouillon de conclusion.
 
 Pour conserver **le projet entier avec ses essais**, ouvrir **Ouvrir → Exporter l’archive FAT** et enregistrer le fichier `.fat.zip` dans votre dossier de projet. Cette archive contient configuration, animations, scénarios, mapping et exports des seuls essais de ce projet. **Restaurer une archive FAT** vérifie le conteneur puis ouvre un nouveau dossier local, au repos ; l’ancien espace reste disponible dans **Dossiers FAT locaux**. Aucune cible ni clé du poste n’est importée. Le détail est dans [PROJECT_ARCHIVES.md](PROJECT_ARCHIVES.md).
 

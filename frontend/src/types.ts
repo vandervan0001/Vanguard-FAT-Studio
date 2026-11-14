@@ -1,3 +1,5 @@
+import { getLocale } from './i18n';
+
 export type Scalar = number | boolean;
 export type EquipmentType = 'tank' | 'pump' | 'pump_vfd' | 'valve_onoff' | 'valve_control' | 'analog_sensor' | 'digital_sensor' | 'digital_input' | 'indicator' | 'pid_symbol' | 'heat_exchanger' | 'valve_three_way';
 export type PidRotation = 0 | 90 | 180 | 270;
@@ -111,9 +113,10 @@ export type Snapshot = {
 export type Assertion = { index: number; target: string; operator: string; expected: Scalar; actual: Scalar; passed: boolean; scheduled_s: number; evaluated_s: number; quality: string; message: string };
 export type ProjectSummary = { id: string; name: string; updated_at?: string };
 export type WorkspaceSummary = { id: string; name: string; path: string; active: boolean; project_id: string | null; error?: string };
-export type RunSummary = { id?: string; run_id?: string; project_name?: string; started_at?: string; status?: string; verdict?: string };
+export type RunSummary = { id?: string; run_id?: string; project_id?: string; project_name?: string; started_at?: string; status?: string; verdict?: string; scenario_id?: string | null; scenario_name?: string | null };
+export type RunPage = { items: RunSummary[]; total: number; next_cursor: string | null; page_cursor: string; workspace_id: string; project_id: string; project_revision: string; run_id: string | null; metadata_live: boolean };
 export type Tab = 'pid' | 'tags' | 'scenarios' | 'trends' | 'connection';
 
 export const STATUS_LABELS: Record<Snapshot['status'], string> = { idle: 'Prêt', running: 'En cours', paused: 'En pause', stopped: 'Arrêté', error: 'Erreur' };
-export const fmt = (value: unknown, digits = 1): string => typeof value === 'boolean' ? (value ? 'TRUE' : 'FALSE') : typeof value === 'number' ? value.toLocaleString('fr-CH', { maximumFractionDigits: digits }) : value == null ? '—' : String(value);
+export const fmt = (value: unknown, digits = 1): string => typeof value === 'boolean' ? (value ? 'TRUE' : 'FALSE') : typeof value === 'number' ? value.toLocaleString(getLocale() === 'en' ? 'en-GB' : 'fr-CH', { maximumFractionDigits: digits }) : value == null ? '—' : String(value);
 export const uid = (prefix: string): string => `${prefix.slice(0, 68)}_${crypto.randomUUID().slice(0, 8)}`;

@@ -1,6 +1,6 @@
 # Interface de Vanguard FAT Studio
 
-Application locale en français, construite avec React, TypeScript et Vite. Le navigateur utilise exclusivement l’API HTTP du service Vanguard FAT Studio ; il n’ouvre aucune communication directe avec le PLC. Tous les scripts, styles, symboles SVG, logos et polices Geist sont locaux et fonctionnent hors ligne après installation. La licence des polices est jointe dans `public/brand/OFL.txt`.
+Application locale en français et en anglais, construite avec React, TypeScript et Vite. Le sélecteur FR/EN conserve les brouillons et ne traduit pas les textes des projets ni leurs preuves. Le navigateur utilise exclusivement l’API HTTP du service Vanguard FAT Studio ; il n’ouvre aucune communication directe avec le PLC. Tous les scripts, styles, symboles SVG, logos et polices Geist sont locaux et fonctionnent hors ligne après installation. La licence des polices est jointe dans `public/brand/OFL.txt`.
 
 ## Construire
 
@@ -17,10 +17,10 @@ Pour développer, démarrer le backend sur `127.0.0.1:8765` avec `FAT_STUDIO_DEV
 
 ## Fonctions disponibles
 
-- **P&ID** : bibliothèque de neuf symboles, dont une pompe à variateur et un bouton/contact simulé, glisser-déposer ou clic pour ajouter, déplacements, connexions, libellés, zoom, panoramique, grille, suppression et propriétés des équipements.
+- **P&ID** : onze types simulables et 61 familles documentaires, glisser-déposer ou clic pour ajouter, déplacements, connexions, libellés, zoom, panoramique, grille, suppression et propriétés des équipements. Les symboles documentaires ne créent pas de physique implicite ; voir la [couverture](../docs/PID_COVERAGE.md) et les [modèles de simulation](../docs/PID_SIMULATION.md).
 - **Associations PLC** : sélection de variables compatibles par port, création des tags manquants, édition des types, bornes, valeurs initiales, directions, autorisations d’écriture et NodeId OPC UA ; import/export CSV.
 - **Scénarios** : création, choix, description, durée, séquence JSON éditable et contrôlée, aperçu de la chronologie et résultats d’assertions. Un brouillon JSON non appliqué bloque sauvegarde et démarrage ; ses étapes restent téléchargeables, y compris pendant un conflit de projet.
-- **Exécution** : lancement, pause, reprise, arrêt et réinitialisation ; commandes bloquées si le service est indisponible. L’édition du modèle est verrouillée pendant l’essai et sa pause.
+- **Exécution** : lancement, pause, reprise, arrêt et réinitialisation ; commandes bloquées si le service est indisponible. L’édition est verrouillée pendant l’exécution ; en pause, enregistrer une modification prépare un nouvel essai et conserve les preuves précédentes.
 - **Essais** : forçage de mesures simulées, libération, injection/levée des défauts proposés pour chaque équipement ; distinction visuelle des valeurs forcées et défauts.
 - **Traces** : tendances en unités natives, journal, marqueurs, conclusion de l’ingénieur, rapports HTML, exports CSV/JSON et récupération des essais archivés. Les conclusions enregistrées sont relues depuis le service. Les brouillons de conclusion et de marqueur restent dans l’onglet lors des changements de section ; un changement d’essai bloque leur envoi et permet de les télécharger. Une fermeture ou un rechargement avertit si une saisie reste non enregistrée.
 - **Connexion** : mode démonstration ou OPC UA, identité de cible, certificats, noms de variables d’environnement pour les secrets, confirmation saisie avant connexion réelle. La politique d’autorisation du poste reste gérée hors du projet.
@@ -48,6 +48,8 @@ Sources primaires consultées pour l’implémentation :
 ## Vérification
 
 `npm run build` effectue la vérification TypeScript stricte et produit la distribution.
+
+Avant le build, `npm run check:i18n` vérifie les quatre catalogues FR/EN avec les seuls modules standard de Node : clés dupliquées (y compris les échappements Unicode), chaînes vides, substitutions et collisions de traduction. `npm run test:i18n` contrôle les cas de refus sans serveur ni navigateur. `npm test` lance ces tests statiques avant la suite Playwright ; les tests d’affichage, de changement de langue et de conservation des brouillons restent dans le navigateur.
 
 La suite Playwright utilise un navigateur neuf, le backend réel et le vrai moteur de procédé, avec un répertoire de données temporaire sur le port local `8766`. Elle ne touche pas aux projets du technicien. Elle couvre édition/sauvegarde/rechargement, création complète depuis un canevas vide, boucle fermée, défaut moteur, forçage, pause/reprise, exports CSV/HTML, import/export du mapping, scénario JSON malformé, import invalide et conflit entre onglets. Les parcours adverses retardent volontairement des réponses pour vérifier les courses de polling, la conservation des saisies et le rattachement des rapports au bon essai. Ils contrôlent aussi les requêtes bloquées, le forçage vide, les associations incompatibles, les états des symboles et l’accès aux actions à 768 px. Des tests ciblés vérifient le format des étapes et les erreurs de session/API, notamment le contexte conservé après renouvellement du jeton.
 

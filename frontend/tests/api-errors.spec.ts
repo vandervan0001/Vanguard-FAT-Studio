@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { api, setProjectContext, setRunContext } from '../src/api';
+import { api, download, setProjectContext, setRunContext } from '../src/api';
 
 const originalFetch = globalThis.fetch;
 test.afterEach(() => { globalThis.fetch = originalFetch; setProjectContext(''); });
@@ -85,4 +85,44 @@ test('ouvrir le dossier déjà actif conserve le run annoncé par le serveur', a
   await api('/workspaces/default/open', 'POST', {});
   await api('/run/stop', 'POST', {});
   expect(stops[0]).toMatchObject({ 'X-FAT-Project-ID': 'projet-identique', 'X-FAT-Project-Revision': 'revision-espace', 'X-FAT-Run-ID': 'essai-conserve' });
+});
+
+test('un export retardé ne télécharge rien après changement de dossier à contexte projet identique', async () => {
+  let workspace = 'default';
+  let releaseBlob!: (blob: Blob) => void;
+  const delayedBlob = new Promise<Blob>(resolve => { releaseBlob = resolve; });
+  let announceBlob!: () => void;
+  const readingBlob = new Promise<void>(resolve => { announceBlob = resolve; });
+  const headers: Record<string, string>[] = [];
+  const originalCreateObjectURL = URL.createObjectURL;
+  let downloadObjects = 0;
+  URL.createObjectURL = blob => { downloadObjects++; return originalCreateObjectURL(blob); };
+  globalThis.fetch = async (input, init) => {
+    if (String(input) === '/api/project') return new Response('{"id":"same-project","equipment":[]}', {
+      headers: { 'X-FAT-Project-Revision': 'same-revision', 'X-FAT-Workspace-ID': workspace },
+    });
+    headers.push(init!.headers as Record<string, string>);
+    const response = new Response('', { headers: { 'Content-Disposition': 'attachment; filename="same-run.json"' } });
+    response.blob = () => { announceBlob(); return delayedBlob; };
+    return response;
+  };
+  try {
+    await api('/project');
+    setRunContext('same-run');
+    const downloading = download('/runs/same-run/json');
+    const rejected = expect(downloading).rejects.toThrow('Le contexte de consultation a changé');
+    await readingBlob;
+    workspace = 'w-' + 'a'.repeat(32);
+    await api('/project');
+    releaseBlob(new Blob(['{"id":"same-run","result":{"verdict":"not_evaluated"}}']));
+    await rejected;
+    expect(downloadObjects).toBe(0);
+    expect(headers).toHaveLength(1);
+    expect(headers[0]).toMatchObject({
+      'X-FAT-Project-ID': 'same-project', 'X-FAT-Project-Revision': 'same-revision',
+      'X-FAT-Run-ID': 'same-run', 'X-FAT-Workspace-ID': 'default',
+    });
+  } finally {
+    URL.createObjectURL = originalCreateObjectURL;
+  }
 });

@@ -1,5 +1,36 @@
 # Changements publics
 
+## Six suites de la revue, 14 novembre 2026 (sources)
+
+- Historique de tous les essais du dossier par pages de 50, recherche des scénarios et dates UTC, contexte attendu et exports rattachés au dossier consulté. L’API historique en liste reste compatible.
+- Choix des courbes conservé entre sections du même projet chargé ; les courbes compactes des scénarios restent indépendantes.
+- Stimuli préparés conservés entre filtres et vues, avec invalidation visible quand l’essai ou le contrat de la variable change. Aucun forçage automatique à la restauration d’une saisie.
+- Recherche locale avec compteurs dans les scénarios, projets et dossiers, sans changement de sélection ni perte du brouillon masqué. Retour du focus sur « Ouvrir » après fermeture de sa fenêtre corrigé.
+- Comparaison exacte des noms et octets de la wheel aux sources publiques : option `check-wheel --against-source`, hook de build, CI et constructeur portable.
+- Contrôle FR/EN statique avec Node seul, cas négatifs automatisés, build et suite de tests reliés au contrôle. Sept collisions harmonisées en conservant les traductions effectives.
+
+Contrats, usages et vérifications dans le [suivi des six évolutions](docs/FOLLOWUPS_2026-11-14.md).
+
+Recette complémentaire après remise en service : quatre parcours contrôlés dans l’interface sur données isolées et deux gardes de build réexécutés, sans nouveau correctif produit. Voir [la preuve datée](evidence/reprises/2026-11-14-restart-ui/VERIFICATION.md).
+
+## Historique, petits écrans et robustesse, 14 novembre 2026 (sources)
+
+- Historique recherchable par projet, identifiant ou date, filtres séparés pour statut technique et verdict humain, compteur et rappel de la fenêtre des 500 essais récents. Les exports gardent l’essai sélectionné ; les données plus anciennes sont conservées.
+- Barres d’actions et navigation ajustées pour les écrans étroits en français et en anglais.
+- Les dossiers FAT locaux endommagés ou liés sont signalés sans masquer les autres dossiers ni réparer leurs fichiers.
+- `pid-export --language fr|en` expose la langue des libellés P&ID dans le CLI assistant ; contexte et données natives conservés.
+- Copie du frontend contrôlée et préparée avant remplacement du bundle existant ; tests de conservation sur échec. Contrôle Ruff CI étendu aux modules de distribution et documentation frontend actualisée.
+
+Analyse et pistes suivantes dans la [revue du dépôt](docs/REVIEW_2026-11-14.md).
+
+## Interface FR/EN, 12 novembre 2026 (application 0.2.1)
+
+- Sélecteur FR/EN dans le même logiciel, préférence locale mémorisée et changement sans recharger la page. Interface, aide, catalogue et diagnostics traduits à l'affichage ; données et preuves conservées dans leur langue d'origine.
+- Rapports FAT et libellés imprimés P&ID exportables en anglais ; paramètres de langue explicites, français conservé par défaut dans l'API. Le client assistant accepte `export --kind report --language en`.
+- README, installation, guide utilisateur et tutoriel IA disponibles en anglais. Références techniques et historiques identifiés dans leur langue d'origine.
+- Aucun nouveau dépôt ni nouvelle dépendance. Brouillons, identifiants, mappings, observations et conclusions restent inchangés par le choix de langue.
+
+
 ## Échanges P&ID, 11 novembre 2026 (sources)
 
 - Cartouche compact et historique limité aux révisions renseignées, avec style détaillé disponible. Services explicites et palette partagée PDF/CAO/éditeur, codes textuels conservés en noir et blanc. Typographie CAO alignée sur les métriques PDF, centrages stockés sans dépendre du champ d'alignement LibreDWG, polices libres téléchargeables.

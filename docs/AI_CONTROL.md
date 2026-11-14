@@ -45,7 +45,7 @@ Options globales, à placer avant la commande : `--url URL` (par défaut `http:
 | `pid-capabilities`, `pid-catalog` | Lit les outils P&ID disponibles ou le catalogue public attribué |
 | `pid-inspect FICHIER [--pages 9,12-14] [--no-ocr] --output DOCUMENT.json` | Inspecte localement un dessin et écrit son document de revue |
 | `pid-prepare DOCUMENT.json --select ID [--select ID] [--types TYPES.json] --name NOM --output PROJET.json` | Prépare un nouveau paquet projet, sans le charger |
-| `pid-export --format FORMAT --output FICHIER` | Exporte le schéma enregistré sous le contexte attendu |
+| `pid-export --format FORMAT --output FICHIER [--language fr\|en]` | Exporte le schéma enregistré sous le contexte attendu, avec la langue des libellés choisie |
 | `start [--scenario ID] [--target-confirmation TEXTE]` | Ouvre un nouvel essai ; sans scénario, essai libre |
 | `pause`, `resume`, `stop`, `reset` | Commandes du modèle et des échanges FAT |
 | `force --tag ID --value JSON` | Force une entrée dans son type et son unité natives |
@@ -58,6 +58,8 @@ Options globales, à placer avant la commande : `--url URL` (par défaut `http:
 | `export --run ID --kind json\|csv\|report --output FICHIER` | Télécharge un instantané de cet essai précis |
 
 Les valeurs JSON sont strictes : `true` est un booléen, `13824` un entier et `"13824"` une chaîne refusée pour un INT. Les sorties normales sont du JSON ; une erreur est écrite sur stderr avec le code de sortie 2. Le client n’évalue pas le verdict global de FAT. Un export existant n’est pas écrasé ; choisir un nouveau nom pour chaque capture.
+
+Pour un rapport HTML anglais, ajouter `--language en` à `export --run ID --kind report --output rapport.html`. `--language fr` est le défaut. Cette option ne traduit ni les textes saisis par le testeur ni les données du projet ; `--language en` est refusé avec `--kind json` ou `csv`.
 
 `pulse` applique la valeur booléenne fournie pendant 100 à 2 000 ms simulées (300 par défaut), puis restaure le forçage antérieur ou rend le signal au modèle. Pour reproduire le clic du pupitre, choisir la valeur inverse du contact observé : un contact normalement fermé à TRUE reçoit FALSE pour son impulsion. Le retour est géré par le serveur.
 
@@ -93,6 +95,24 @@ Le serveur compare les en-têtes de contexte fournis sous son verrou avant toute
 Les en-têtes restent optionnels côté serveur pour les clients historiques ; un client qui les omet perd la garde correspondante. Le client IA public les transmet toujours, y compris pour `/api/project/import`, `/api/projects`, `/api/projects/{id}/load`, `/api/demo/load` et `/api/pilot/load`. Ces opérations exigent aussi le jeton et un banc éditable. La réponse réussie fournit le nouveau contexte ; une réponse 409 conserve celui que le client attendait et ne déclenche aucun rejeu automatique.
 
 Les requêtes doivent rester sur l’URL locale. Le serveur refuse un Host externe, une origine externe et les requêtes cross-site. Aucun navigateur n’accède directement au PLC.
+
+### Historique paginé
+
+`GET /api/runs` conserve sa réponse historique en liste, limitée à 500 essais récents. Le CLI `runs` utilise ce contrat. Pour parcourir tous les essais du dossier actif, utiliser `GET /api/runs/page` avec les quatre en-têtes attendus : `X-FAT-Workspace-ID`, `X-FAT-Project-ID`, `X-FAT-Project-Revision` et `X-FAT-Run-ID`. Le projet lu fournit les en-têtes de dossier et de révision ; l’état fournit l’essai à capturer explicitement. Une lecture de page n’avance jamais ce contexte.
+
+| Paramètre | Contrat |
+| --- | --- |
+| `limit` | 1 à 100, défaut 50 |
+| `q` | Au plus 200 caractères ; tous les termes doivent correspondre, sans distinction de casse ou d’accents |
+| `status` | `running`, `paused`, `stopped`, `completed`, `interrupted`, `error` ou `idle` ; omettre pour tous |
+| `verdict` | `pass`, `fail` ou `not_evaluated` ; omettre pour tous |
+| `cursor` | Curseur opaque renvoyé par le service ; omettre pour une nouvelle consultation |
+
+La recherche couvre les noms et identifiants de projet et de scénario, l’identifiant de l’essai et la date UTC (ISO, `JJ.MM.AAAA` ou `JJ/MM/AAAA`). Les paramètres inconnus ou répétés sont refusés. Le service renvoie `items`, `total`, `page_cursor`, `next_cursor`, `workspace_id`, `project_id`, `project_revision`, `run_id` et `metadata_live: true`. Chaque entrée identifie son projet et son scénario ; les essais manuels n’ont pas de scénario. Le contexte de la réponse est celui du banc actif, tandis que les éléments peuvent appartenir à plusieurs projets conservés dans ce dossier.
+
+Conserver `page_cursor` pour relire la même page et `next_cursor` pour avancer ; `next_cursor: null` indique la fin. La borne d’insertion reste fixe, y compris en revenant à la première page. Une nouvelle consultation sans curseur inclut les nouveaux essais. Les statuts et verdicts sont relus à chaque page et peuvent changer les correspondances ou le total. Le curseur est lié au dossier, au projet, à sa révision, à l’essai courant, aux filtres, à la taille de page et à la session serveur. Une erreur de curseur, un conflit 409 ou un redémarrage exige une reprise explicite, sans recapture ni rejeu automatique.
+
+Pour exporter un élément consulté, utiliser `/api/runs/{id}/json`, `/csv` ou `/report` avec **le même contexte de consultation**, y compris `X-FAT-Workspace-ID`. Ce dernier reste optionnel sur les routes historiques pour compatibilité, mais évite qu’un autre dossier restauré avec les mêmes identifiants soit utilisé à sa place. Le navigateur l’envoie également lors de ses mutations et exports gardés. Les exports restent des instantanés finis ; la pagination ne modifie ni les preuves ni les conclusions humaines.
 
 ### Exemple HTTP direct en PowerShell
 
@@ -168,6 +188,8 @@ Ces identifiants appartiennent au laboratoire fourni. Pour un autre projet, util
 
 Pour un export fiable en présence de plusieurs clients, privilégier l’URL avec `run_id` capturé au démarrage. Les exports courants et par `run_id` vérifient le contexte de projet/révision/essai fourni. Une lecture de découverte peut constater un nouvel état sans avancer le baseline ; elle ne remplace pas la garde d’un téléchargement. Chaque export lit un instantané fini. Le résultat global accepte `pass`, `fail`, `not_evaluated` ; sa sauvegarde et l’événement correspondant appartiennent à une même transaction SQLite. Le CLI assistant ne propose pas une conclusion automatique.
 
+Les rapports acceptent `GET /api/runs/{run_id}/report?language=en` et `GET /api/export/report?language=en` (`fr` par défaut). La langue change les libellés du rapport ; les textes et preuves enregistrés restent conservés, avec les mêmes en-têtes de contexte obligatoires pour le client assistant.
+
 Les forçages normaux sont acceptés sur un essai actif, en cours ou en pause, tant que le scénario n’est pas terminé. En pause, ils changent l’image locale ; les échanges attendent une reprise explicite. Une impulsion et l’exécution/observation d’un STEP demandent un essai **en cours**. La pause rend le constructeur accessible. Une sauvegarde **Appliquer en pause** termine l’ancien essai sans modifier sa conclusion humaine et conserve ses preuves ; le projet devient idle et un nouveau démarrage est requis. Une reprise sans modification continue le même essai. Les remplacements de projet restent refusés tant que l’état n’est pas éditable.
 
 ## Échanges P&ID passifs
@@ -182,6 +204,10 @@ Les forçages normaux sont acceptés sur un essai actif, en cours ou en pause, t
 | `POST /api/pid/prepare` | `document`, `selected_ids`, `types` et `name` ; retourne `project` et `warnings` |
 | `POST /api/pid/preview` | Objet `PidDrawingSettings` ; aperçu PNG borné de la géométrie enregistrée avec la mise en page proposée, sans sauvegarde |
 | `GET /api/pid/export/{format}` | Instantané du dessin actif enregistré ; révision dans `X-FAT-Project-Revision` |
+
+Les aperçus et exports P&ID acceptent `?language=en` (`fr` par défaut). Ce paramètre traduit les libellés imprimés, statuts et légendes ; il ne change ni les champs saisis du cartouche ni les données natives embarquées.
+
+Le CLI expose le même choix : `pid-export --format pdf --language en --output plan-en.pdf`. Omettre `--language` conserve le français. Le choix de langue ne recapture pas le contexte attendu et ne modifie aucun essai.
 
 Les POST exigent le jeton local et les en-têtes de contexte du client assistant. Ils ne changent ni le projet actif, ni l'essai, ni le contexte capturé. L'inspection peut se poursuivre pendant un essai ; son lecteur isolé travaille hors du verrou des commandes, avec 90 secondes et 2 Gio au maximum. Un export vérifie le contexte de projet/révision/essai fourni, copie le projet sous verrou, puis génère le fichier hors de ce verrou. Une erreur ou un conflit conserve les fichiers de revue et le contexte attendu.
 

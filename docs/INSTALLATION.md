@@ -1,5 +1,7 @@
 # Installer et démarrer Vanguard FAT Studio
 
+Français · [English](INSTALLATION.en.md)
+
 ## Portable Windows x64 : démarrage sans installation
 
 Le portable contient Python officiel **3.12.10 x64**, les dépendances verrouillées, l’application et son interface compilée. Il ne demande ni Python ou Node.js global, ni droits administrateur, ni connexion Internet pour démarrer. Siemens reste une installation distincte, nécessaire uniquement aux essais qui l’utilisent.

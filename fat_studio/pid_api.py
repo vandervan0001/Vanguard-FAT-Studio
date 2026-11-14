@@ -6,6 +6,7 @@ import asyncio
 import importlib.util
 import io
 from pathlib import Path, PurePosixPath
+from typing import Literal
 import zipfile
 
 from fastapi import HTTPException, Query, Request
@@ -120,7 +121,7 @@ def install_pid_routes(app, context_conflict):
         return prepare_pid(body)
 
     @app.get("/api/pid/export/{kind}")
-    async def export(request: Request, kind: str):
+    async def export(request: Request, kind: str, language: Literal["fr", "en"] = "fr"):
         from .pid_export import export_pid
         async with app.state.mutations:
             conflict = context_conflict(request)
@@ -130,7 +131,7 @@ def install_pid_routes(app, context_conflict):
             revision = app.state.runtime.project_revision
         async with exports:
             try:
-                data, media_type, extension = await asyncio.to_thread(export_pid, project, kind)
+                data, media_type, extension = await asyncio.to_thread(export_pid, project, kind, language)
             except OSError as exc:
                 raise HTTPException(503, "L'export P&ID local est indisponible.") from exc
         return Response(data, media_type=media_type, headers={
@@ -139,7 +140,7 @@ def install_pid_routes(app, context_conflict):
         })
 
     @app.post("/api/pid/preview")
-    async def preview(request: Request, body: PidDrawingSettings):
+    async def preview(request: Request, body: PidDrawingSettings, language: Literal["fr", "en"] = "fr"):
         from .pid_export import export_pid_preview
 
         # A preview combines the saved geometry with the submitted layout only.
@@ -153,7 +154,10 @@ def install_pid_routes(app, context_conflict):
         project.pid_drawing = body.model_copy(deep=True)
         async with exports:
             try:
-                result = await asyncio.to_thread(export_pid_preview, project)
+                if language == "fr":
+                    result = await asyncio.to_thread(export_pid_preview, project)
+                else:
+                    result = await asyncio.to_thread(export_pid_preview, project, language)
             except OSError as exc:
                 raise HTTPException(503, "L'aperçu du plan est indisponible sur ce poste.") from exc
         return {**result, "project_id": project.id, "project_revision": revision, "saved_geometry": True}

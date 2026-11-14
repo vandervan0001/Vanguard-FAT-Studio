@@ -1,7 +1,10 @@
+import { getLocale } from './i18n';
+
 let csrfToken = '';
 let currentProjectId = '';
 let currentProjectRevision = '';
 let currentRunId = '';
+let currentWorkspaceId = '';
 let mutationVersion = 0;
 let mutations: Promise<unknown> = Promise.resolve();
 
@@ -40,11 +43,18 @@ function readable(detail: unknown): string {
   return JSON.stringify(detail, null, 2) ?? 'Erreur du service local.';
 }
 
-type RequestContext = { projectId: string; revision: string; runId: string };
+export type RequestContext = { projectId: string; revision: string; runId: string; workspaceId: string };
+export const captureRequestContext = (): RequestContext => ({ projectId: currentProjectId, revision: currentProjectRevision, runId: currentRunId, workspaceId: currentWorkspaceId });
+export const requestContextMatches = (context: RequestContext): boolean => context.projectId === currentProjectId && context.revision === currentProjectRevision && context.runId === currentRunId && context.workspaceId === currentWorkspaceId;
+
+export function readHistoryPage<T>(query: URLSearchParams, context: RequestContext, signal?: AbortSignal): Promise<T> {
+  if (!requestContextMatches(context)) return Promise.reject(new Error('Le contexte de consultation a changé. Fermez puis rouvrez l’historique.'));
+  return requestApi<T>(`/runs/page?${query}`, 'GET', undefined, signal, context);
+}
 
 export function api<T>(path: string, method = 'GET', body?: unknown, signal?: AbortSignal, expectedRunId?: string | null): Promise<T> {
   // Retain the target of the user's action while queued or refreshing an expired session.
-  const context = { projectId: currentProjectId, revision: currentProjectRevision, runId: expectedRunId === undefined ? currentRunId : expectedRunId ?? '' };
+  const context = { ...captureRequestContext(), runId: expectedRunId === undefined ? currentRunId : expectedRunId ?? '' };
   const request = () => requestApi<T>(path, method, body, signal, context);
   // Passive document parsing must not delay an operator's Stop or input command.
   const passivePid = method === 'POST' && ['/pid/inspect', '/pid/prepare', '/pid/preview'].includes(path.split('?')[0]);
@@ -59,7 +69,7 @@ async function requestApi<T>(path: string, method: string, body: unknown, signal
   const binary = body instanceof Blob;
   const response = await fetch(`/api${path}`, {
     method, cache: 'no-store', signal,
-    headers: { ...(body !== undefined ? { 'Content-Type': binary ? (path.startsWith('/pid/inspect?') ? 'application/octet-stream' : 'application/zip') : 'application/json' } : {}), ...(method !== 'GET' ? { 'X-FAT-Token': csrfToken } : {}), ...(method !== 'GET' || path === '/project/download' || path === '/scenarios/export' || /^\/scenarios\/[^/]+\/export$/.test(path) ? { 'X-FAT-Project-ID': context.projectId, 'X-FAT-Project-Revision': context.revision, 'X-FAT-Run-ID': context.runId } : {}) },
+    headers: { ...(body !== undefined ? { 'Content-Type': binary ? (path.startsWith('/pid/inspect?') ? 'application/octet-stream' : 'application/zip') : 'application/json' } : {}), ...(method !== 'GET' ? { 'X-FAT-Token': csrfToken } : {}), ...(method !== 'GET' || path === '/project/download' || path === '/scenarios/export' || path.split('?')[0] === '/runs/page' || /^\/scenarios\/[^/]+\/export$/.test(path) ? { 'X-FAT-Project-ID': context.projectId, 'X-FAT-Project-Revision': context.revision, 'X-FAT-Run-ID': context.runId, ...(context.workspaceId ? { 'X-FAT-Workspace-ID': context.workspaceId } : {}) } : {}) },
     ...(body === undefined ? {} : { body: binary ? body : JSON.stringify(body) }),
   });
   // A rejected session has no side effect. Refresh once after a local server restart.
@@ -78,6 +88,7 @@ async function requestApi<T>(path: string, method: string, body: unknown, signal
       // Never accept a newer baseline from polling state: that would hide a conflict.
       setProjectContext(data.id);
       currentProjectRevision = response.headers.get('X-FAT-Project-Revision') ?? '';
+      currentWorkspaceId = response.headers.get('X-FAT-Workspace-ID') ?? '';
       if (method !== 'GET') currentRunId = response.headers.get('X-FAT-Run-ID') ?? '';
     }
     return data as T;
@@ -102,17 +113,20 @@ export async function downloadArchive(name: string): Promise<void> {
 }
 
 export function downloadPid(format: string): Promise<void> {
-  return downloadScoped(`/pid/export/${encodeURIComponent(format)}`, `pid.${format}`, true);
+  const language = getLocale() === 'en' ? '?language=en' : '';
+  return downloadScoped(`/pid/export/${encodeURIComponent(format)}${language}`, `pid.${format}`, true);
 }
 
 async function downloadScoped(path: string, fallbackName: string, requireRevision = false): Promise<void> {
-  const context = { projectId: currentProjectId, revision: currentProjectRevision, runId: currentRunId };
-  const response = await fetch(`/api${path}`, { cache: 'no-store', headers: { 'X-FAT-Project-ID': context.projectId, 'X-FAT-Project-Revision': context.revision, 'X-FAT-Run-ID': context.runId } });
+  const context = captureRequestContext();
+  const response = await fetch(`/api${path}`, { cache: 'no-store', headers: { 'X-FAT-Project-ID': context.projectId, 'X-FAT-Project-Revision': context.revision, 'X-FAT-Run-ID': context.runId, ...(context.workspaceId ? { 'X-FAT-Workspace-ID': context.workspaceId } : {}) } });
   if (!response.ok) { const error = await response.json().catch(() => ({ detail: `Erreur HTTP ${response.status} du service local.` })); throw new Error(readable(error?.detail ?? error)); }
   const revision = response.headers.get('X-FAT-Project-Revision');
   if (context.revision && (requireRevision || revision) && revision !== context.revision) throw new Error('Le projet actif a changé ; rechargez avant d’exporter.');
   const name = response.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/i)?.[1] ?? fallbackName;
-  downloadBlob(await response.blob(), name);
+  const blob = await response.blob();
+  if (!requestContextMatches(context)) throw new Error('Le contexte de consultation a changé. Fermez puis rouvrez l’historique.');
+  downloadBlob(blob, name);
 }
 
 export async function downloadMapping(): Promise<void> {
@@ -132,5 +146,6 @@ export async function downloadMapping(): Promise<void> {
 
 export function download(path: string): Promise<void> {
   const kind = path.split('/').at(-1) ?? 'json';
-  return downloadScoped(path, `fat-evidence.${kind === 'report' ? 'html' : kind}`);
+  const localizedPath = kind === 'report' && getLocale() === 'en' ? `${path}?language=en` : path;
+  return downloadScoped(localizedPath, `fat-evidence.${kind === 'report' ? 'html' : kind}`);
 }

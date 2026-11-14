@@ -100,10 +100,24 @@ def selected_files(root: Path, section: str, *, strict_packages: bool = True) ->
     return sorted(files)
 
 
-def validate_wheel(wheel: Path, *, policy_root: Path = ROOT) -> int:
+def validate_source_payload(root: Path, payload: dict[str, bytes]) -> None:
+    """Require the current selected application files, with their exact bytes."""
+    expected = set(selected_files(root, "wheel"))
+    actual = set(payload)
+    if actual != expected:
+        missing = ", ".join(sorted(expected - actual)) or "none"
+        extra = ", ".join(sorted(actual - expected)) or "none"
+        raise ValueError(f"Payload differs from source; missing: {missing}; unexpected: {extra}")
+    for name in sorted(expected):
+        if payload[name] != checked_file(root, name).read_bytes():
+            raise ValueError("Payload content differs from source: " + name)
+
+
+def validate_wheel(wheel: Path, *, policy_root: Path = ROOT, against_source: bool = False) -> int:
     policy = load_policy(policy_root)
     count = 0
     seen: set[str] = set()
+    payload: dict[str, bytes] = {}
     metadata_root: str | None = None
     with zipfile.ZipFile(wheel) as archive:
         for item in archive.infolist():
@@ -125,10 +139,15 @@ def validate_wheel(wheel: Path, *, policy_root: Path = ROOT) -> int:
                     raise ValueError("Unexpected wheel metadata entry: " + name)
             elif not is_allowed(name, policy["wheel_files"], policy.get("wheel_patterns", [])):
                 raise ValueError("Non-public wheel entry: " + name)
-            check_content(name, archive.read(item))
+            content = archive.read(item)
+            check_content(name, content)
+            if ".dist-info/" not in name and against_source:
+                payload[name] = content
             count += 1
     if metadata_root is None or "fat_studio/__init__.py" not in seen:
         raise ValueError("Application wheel payload missing")
+    if against_source:
+        validate_source_payload(policy_root, payload)
     return count
 
 
@@ -168,6 +187,8 @@ def main() -> int:
     copy.add_argument("destination", type=Path)
     wheel = sub.add_parser("check-wheel")
     wheel.add_argument("wheel", type=Path)
+    wheel.add_argument("--against-source", action="store_true",
+                       help="Also require the exact current application files and bytes; generated wheel metadata is excluded.")
     args = parser.parse_args()
     try:
         if args.command == "check":
@@ -175,8 +196,11 @@ def main() -> int:
         elif args.command == "copy-source":
             result = copy_source(args.root, args.destination)
         else:
-            result = validate_wheel(args.wheel, policy_root=args.root)
-        print(json.dumps({"public_files": result}))
+            result = validate_wheel(args.wheel, policy_root=args.root, against_source=args.against_source)
+        summary = {"public_files": result}
+        if args.command == "check-wheel":
+            summary["source_match_checked"] = args.against_source
+        print(json.dumps(summary))
         return 0
     except (ValueError, OSError, zipfile.BadZipFile) as exc:
         parser.exit(2, str(exc) + "\n")

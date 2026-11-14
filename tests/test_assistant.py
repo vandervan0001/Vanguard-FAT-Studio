@@ -157,6 +157,45 @@ def test_nonfinite_cli_values_are_rejected():
             json_value(value)
 
 
+def test_cli_exports_both_report_languages_without_advancing_context_and_refuses_stale_context(service, tmp_path, capsys):
+    service.capture()
+    state = service.mutate("/api/run/start", body={})
+    service.mutate("/api/run/stop", body={})
+    comment = "Observation du testeur : essai témoin."
+    service.mutate("/api/result", body={"verdict": "not_evaluated", "comment": comment})
+    captured = service.context_path.read_bytes()
+    options = ["--url", service.url, "--context", str(service.context_path), "export", "--run", state["run_id"], "--kind", "report"]
+
+    french = tmp_path / "report-fr.html"
+    english = tmp_path / "report-en.html"
+    assert main([*options, "--output", str(french)]) == 0
+    assert main([*options, "--language", "en", "--output", str(english)]) == 0
+    assert '<html lang="fr">' in french.read_text(encoding="utf-8")
+    html = english.read_text(encoding="utf-8")
+    assert '<html lang="en">' in html and "User conclusion" in html
+    assert comment in html and "Observation du testeur" in french.read_text(encoding="utf-8")
+    assert service.context_path.read_bytes() == captured
+
+    other = LocalClient(service.url, tmp_path / "other-context.json")
+    other.capture()
+    other.mutate("/api/run/start", body={})
+    rejected = tmp_path / "report-stale.html"
+    assert main([*options, "--language", "en", "--output", str(rejected)]) == 2
+    assert not rejected.exists() and service.context_path.read_bytes() == captured
+    assert "périmé" in capsys.readouterr().err
+    other.mutate("/api/run/stop", body={})
+
+
+@pytest.mark.parametrize("kind", ["json", "csv"])
+def test_cli_rejects_english_language_for_machine_evidence_before_reading_context(kind, tmp_path, capsys):
+    context = tmp_path / "uncaptured.json"
+    output = tmp_path / f"evidence.{kind}"
+    assert main(["--context", str(context), "export", "--run", "run-id", "--kind", kind,
+                 "--language", "en", "--output", str(output)]) == 2
+    assert "--kind report" in capsys.readouterr().err
+    assert not output.exists() and not context.exists()
+
+
 def test_source_helper_writes_utf8_json_even_when_windows_starts_with_cp1252(service):
     service.capture()
     project, _ = service.request("/api/project")

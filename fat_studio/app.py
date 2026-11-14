@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import asyncio
+import base64
+import hashlib
+import hmac
 import json
 import math
 import os
@@ -14,7 +17,7 @@ from pathlib import Path
 from typing import Any, Literal
 from urllib.parse import urlsplit
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response, StreamingResponse
@@ -35,7 +38,7 @@ from .pid_models import PidDocument
 from .reporting import csv_stream, html_report, json_stream
 from .runtime import RunConflict, Runtime
 from .security import MachinePolicy, TargetDenied
-from .storage import Store
+from .storage import Store, encode, history_search
 from .workspaces import active_workspace, list_workspaces, restore_workspace, select_workspace, workspace_path, workspace_summary
 
 
@@ -99,6 +102,14 @@ class ScenarioImportRequest(Payload):
     mode: Literal["merge", "replace"] = "merge"
 
 
+class HistoryCursor(Payload):
+    version: Literal[1] = 1
+    scope: str = Field(pattern=r"^[0-9a-f]{64}$")
+    max_rowid: int = Field(ge=0, le=9223372036854775807)
+    started_at: str | None = Field(default=None, min_length=1, max_length=128)
+    id: str | None = Field(default=None, pattern=r"^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$")
+
+
 def default_data_dir() -> Path:
     if os.environ.get("FAT_STUDIO_DATA"):
         return Path(os.environ["FAT_STUDIO_DATA"]).expanduser()
@@ -155,6 +166,9 @@ def create_app(data_dir: Path | None = None, *, adapter_factory=None) -> FastAPI
 
     def context_conflict(request: Request):
         runtime = app.state.runtime
+        workspace_id = request.headers.get("x-fat-workspace-id")
+        if workspace_id is not None and workspace_id != app.state.workspace_id:
+            return JSONResponse({"detail": "Le dossier actif a changé ; conserver le brouillon et recharger avant d'agir."}, status_code=409)
         project_id = request.headers.get("x-fat-project-id")
         if project_id is not None and project_id != runtime.project.id:
             return JSONResponse({"detail": "Le projet actif a changé dans un autre onglet ; recharger avant d'agir."}, status_code=409)
@@ -199,7 +213,7 @@ def create_app(data_dir: Path | None = None, *, adapter_factory=None) -> FastAPI
                     return JSONResponse({"detail": f"La requête dépasse {limit // (1024 * 1024)} Mo."}, status_code=413)
                 chunks.append(chunk)
             request._body = b"".join(chunks)
-        guarded_read = request.method == "GET" and (request.url.path in ("/api/mapping", "/api/project/download", "/api/project/archive", "/api/scenarios/export")
+        guarded_read = request.method == "GET" and (request.url.path in ("/api/mapping", "/api/project/download", "/api/project/archive", "/api/scenarios/export", "/api/runs/page")
                          or (request.url.path.startswith("/api/scenarios/") and request.url.path.endswith("/export"))
                          or request.url.path.startswith("/api/export/")
                          or (request.url.path.startswith("/api/runs/") and request.url.path.rsplit("/", 1)[-1] in ("json", "csv", "report")))
@@ -221,6 +235,7 @@ def create_app(data_dir: Path | None = None, *, adapter_factory=None) -> FastAPI
                 if conflict is not None:
                     return conflict
                 response = await call_next(request)
+                response.headers.setdefault("X-FAT-Workspace-ID", app.state.workspace_id)
         else:
             response = await call_next(request)
         response.headers["X-Content-Type-Options"] = "nosniff"
@@ -293,6 +308,7 @@ def create_app(data_dir: Path | None = None, *, adapter_factory=None) -> FastAPI
     @app.get("/api/project")
     async def current_project(response: Response):
         response.headers["X-FAT-Project-Revision"] = app.state.runtime.project_revision
+        response.headers["X-FAT-Workspace-ID"] = app.state.workspace_id
         return app.state.runtime.project
 
     async def replace_project(project: Project, response: Response) -> Project:
@@ -545,7 +561,60 @@ def create_app(data_dir: Path | None = None, *, adapter_factory=None) -> FastAPI
             item.update(json.loads(item.pop("result_json")))
         return result
 
-    def export(run_id: str | None, kind: str):
+    @app.get("/api/runs/page")
+    async def runs_page(request: Request, response: Response, limit: int = Query(default=50, ge=1, le=100),
+                        q: str = Query(default="", max_length=200),
+                        status: Literal["running", "paused", "stopped", "completed", "interrupted", "error", "idle"] | None = None,
+                        verdict: Literal["pass", "fail", "not_evaluated"] | None = None,
+                        cursor: str | None = Query(default=None, min_length=1, max_length=4096)):
+        # Unlike legacy discovery, pagination requires an explicit context for
+        # every page. Reading history never advances the client's baseline.
+        if any(name not in request.headers for name in ("x-fat-project-id", "x-fat-project-revision", "x-fat-run-id", "x-fat-workspace-id")):
+            raise HTTPException(400, "L'historique paginé exige le contexte dossier, projet, révision et essai.")
+        allowed = {"limit", "q", "status", "verdict", "cursor"}
+        if any(name not in allowed or len(request.query_params.getlist(name)) != 1 for name in request.query_params):
+            raise HTTPException(400, "Paramètres d'historique inconnus ou répétés.")
+        runtime = app.state.runtime
+        scope = hashlib.sha256(encode({"workspace": app.state.workspace_id, "project": runtime.project.id,
+                                      "revision": runtime.project_revision, "run": runtime.run_id,
+                                      "q": history_search(q), "status": status, "verdict": verdict, "limit": limit}).encode()).hexdigest()
+        position = None
+        if cursor is not None:
+            try:
+                body, signature = cursor.split(".")
+                if not signature.isascii():
+                    raise ValueError
+                if not hmac.compare_digest(hmac.new(token.encode(), body.encode("ascii"), hashlib.sha256).hexdigest(), signature):
+                    raise ValueError
+                position = HistoryCursor.model_validate_json(base64.b64decode(body + "=" * (-len(body) % 4), altchars=b"-_", validate=True))
+            except (ValueError, UnicodeError) as exc:
+                raise HTTPException(400, "Curseur d'historique invalide ; actualiser la liste explicitement.") from exc
+            if position.scope != scope:
+                raise HTTPException(409, "Le contexte ou les filtres de l'historique ont changé ; actualiser la liste explicitement.")
+            if (position.started_at is None) != (position.id is None):
+                raise HTTPException(400, "Curseur d'historique incomplet.")
+        # Runtime ticks may update stored status while the UI is consulting old
+        # runs. The synchronous query is one event-loop turn; only insertions
+        # are bounded across pages, not future human edits to prior verdicts.
+        page = app.state.store.runs_page(limit=limit, query=q, status=status, verdict=verdict,
+                                        max_rowid=position.max_rowid if position else None,
+                                        before=(position.started_at, position.id) if position and position.started_at is not None else None)
+        def signed_position(started_at=None, id=None):
+            value = HistoryCursor(scope=scope, max_rowid=page["max_rowid"], started_at=started_at, id=id)
+            body = base64.urlsafe_b64encode(value.model_dump_json().encode()).decode().rstrip("=")
+            return body + "." + hmac.new(token.encode(), body.encode(), hashlib.sha256).hexdigest()
+        page_cursor = signed_position(position.started_at, position.id) if position else signed_position()
+        next_cursor = None
+        if page["has_more"]:
+            last = page["items"][-1]
+            next_cursor = signed_position(last["started_at"], last["id"])
+        response.headers["X-FAT-Project-Revision"] = runtime.project_revision
+        return {"items": page["items"], "total": page["total"], "next_cursor": next_cursor, "page_cursor": page_cursor,
+                "workspace_id": app.state.workspace_id, "project_id": runtime.project.id,
+                "project_revision": runtime.project_revision, "run_id": runtime.run_id,
+                "metadata_live": True}
+
+    def export(run_id: str | None, kind: str, language: str = "fr"):
         if run_id is None:
             raise HTTPException(400, "Aucun essai à exporter.")
         store = app.state.store
@@ -556,16 +625,16 @@ def create_app(data_dir: Path | None = None, *, adapter_factory=None) -> FastAPI
         if kind == "json":
             return StreamingResponse(json_stream(store, run_id, run=run), media_type="application/json", headers=disposition)
         if kind == "report":
-            return HTMLResponse(html_report(store, run_id, run=run), headers=disposition)
+            return HTMLResponse(html_report(store, run_id, run=run, language=language), headers=disposition)
         raise HTTPException(404, "Format inconnu.")
 
     @app.get("/api/export/{kind}")
-    async def current_export(kind: str):
-        return export(app.state.runtime.run_id, kind)
+    async def current_export(kind: str, language: Literal["fr", "en"] = "fr"):
+        return export(app.state.runtime.run_id, kind, language)
 
     @app.get("/api/runs/{run_id}/{kind}")
-    async def archived_export(run_id: str, kind: str):
-        return export(run_id, kind)
+    async def archived_export(run_id: str, kind: str, language: Literal["fr", "en"] = "fr"):
+        return export(run_id, kind, language)
 
     @app.get("/api/connection/policy")
     async def connection_policy():

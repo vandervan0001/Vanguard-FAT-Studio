@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import sqlite3
+import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -19,6 +20,11 @@ def utc_now() -> str:
 
 def encode(value) -> str:
     return json.dumps(value, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+
+
+def history_search(value: str) -> str:
+    return " ".join("".join(character for character in unicodedata.normalize("NFKD", value)
+                            if not unicodedata.combining(character)).casefold().split())
 
 
 class Store:
@@ -46,6 +52,7 @@ class Store:
         try:
             self.db = sqlite3.connect(self.root / "history.sqlite3", check_same_thread=False)
             self.db.row_factory = sqlite3.Row
+            self.db.create_function("fat_history_search", 1, history_search, deterministic=True)
             self.db.execute("PRAGMA journal_mode=WAL")
             self.db.execute("PRAGMA foreign_keys=ON")
             self.db.executescript("""
@@ -67,6 +74,7 @@ class Store:
                 kind TEXT NOT NULL, message TEXT NOT NULL, details_json TEXT NOT NULL
             );
             CREATE INDEX IF NOT EXISTS event_run ON events(run_id, id);
+            CREATE INDEX IF NOT EXISTS runs_history ON runs(started_at DESC, id DESC);
             """)
             # A process restart never resumes a PLC run. Preserve evidence of interruption.
             with self.db:
@@ -186,6 +194,43 @@ class Store:
         return [dict(row) for row in self.db.execute(
             "SELECT id,started_at,ended_at,project_name,status,result_json FROM runs ORDER BY started_at DESC LIMIT 500"
         )]
+
+    def runs_page(self, *, limit: int, query: str = "", status: str | None = None, verdict: str | None = None,
+                  max_rowid: int | None = None, before: tuple[str, str] | None = None) -> dict:
+        """Insertion-bounded keyset page; statuses and human verdicts remain live.
+
+        The caller binds filters and workspace context to the cursor. No persistent
+        snapshot or Store restart is needed, and samples never enter this query.
+        """
+        if max_rowid is None:
+            max_rowid = self.db.execute("SELECT coalesce(max(rowid),0) FROM runs").fetchone()[0]
+        conditions, arguments = ["rowid<=?"], [max_rowid]
+        if status is not None:
+            conditions.append("status=?")
+            arguments.append(status)
+        if verdict is not None:
+            conditions.append("json_extract(result_json,'$.verdict')=?")
+            arguments.append(verdict)
+        searchable = """fat_history_search(project_name || ' ' || id || ' ' || started_at || ' ' ||
+            coalesce(strftime('%d.%m.%Y',started_at),'') || ' ' || coalesce(strftime('%d/%m/%Y',started_at),'') || ' ' ||
+            coalesce(json_extract(project_json,'$.id'),'') || ' ' ||
+            coalesce(json_extract(scenario_json,'$.id'),'') || ' ' || coalesce(json_extract(scenario_json,'$.name'),''))"""
+        for term in history_search(query).split():
+            conditions.append(f"instr({searchable},?)>0")
+            arguments.append(term)
+        where = " AND ".join(conditions)
+        total = self.db.execute("SELECT count(*) FROM runs WHERE " + where, arguments).fetchone()[0]
+        if before is not None:
+            where += " AND (started_at<? OR (started_at=? AND id<?))"
+            arguments.extend([before[0], before[0], before[1]])
+        rows = [dict(row) for row in self.db.execute("""
+            SELECT id,started_at,ended_at,project_name,status,
+                json_extract(project_json,'$.id') AS project_id,
+                json_extract(scenario_json,'$.id') AS scenario_id,
+                json_extract(scenario_json,'$.name') AS scenario_name,
+                json_extract(result_json,'$.verdict') AS verdict
+            FROM runs WHERE """ + where + " ORDER BY started_at DESC,id DESC LIMIT ?", [*arguments, limit + 1])]
+        return {"items": rows[:limit], "total": total, "has_more": len(rows) > limit, "max_rowid": max_rowid}
 
     def run(self, run_id: str) -> dict:
         # One statement fixes metadata and both append-only table boundaries at

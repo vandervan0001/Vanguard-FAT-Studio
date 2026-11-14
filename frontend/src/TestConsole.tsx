@@ -1,3 +1,4 @@
+import { t, useLocale } from './i18n';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowDownLeft, LockKeyhole, Radio, RotateCcw } from 'lucide-react';
 import { api } from './api';
@@ -21,6 +22,7 @@ export function ContactSymbol({ kind = 'contact', closed = false }: { kind?: Con
 }
 
 function DigitalButton({ tag, state, unavailable, onSnapshot, onError, label, kind }: Omit<Controls, 'project'> & { tag: Tag; label: string; kind: ContactKind }) {
+  useLocale();
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
   const [pulseUntil, setPulseUntil] = useState(0);
@@ -48,65 +50,66 @@ function DigitalButton({ tag, state, unavailable, onSnapshot, onError, label, ki
   return <div className={`digital-control ${live?.forced ? 'maintained' : ''}`} data-tag={tag.id}>
     <IoControl target={tag.name} reason={reason}>
     <button className={`digital-push ${closed ? 'on' : ''} control-${kind}`} disabled={!enabled || busy}
-      aria-label={`${CONTACT_LABELS[kind]} ${tag.name}`} aria-pressed={closed} title={`${tag.name} · ${tagReference(tag)}. Clic : impulsion de 300 ms après la fenêtre de double clic de 550 ms. Double clic : maintenir ou libérer.`}
+      aria-label={`${t(CONTACT_LABELS[kind])} ${tag.name}`} aria-pressed={closed} title={t("{p0} · {p1}. Clic : impulsion de 300 ms après la fenêtre de double clic de 550 ms. Double clic : maintenir ou libérer.", { p0: tag.name, p1: tagReference(tag) })}
       onClick={event => { if (event.detail > 1) return; cancel(); if (event.detail === 0) { void send(false); return; } timer.current = setTimeout(() => { timer.current = null; void send(false); }, 550); }}
       onDoubleClick={event => { event.preventDefault(); cancel(); void send(true); }}
       onKeyDown={event => { if (event.key === 'Escape') cancel(); }}>
-      <ContactSymbol kind={kind} closed={closed} /><span className="digital-label"><strong>{label}</strong><small>{tagReference(tag)}</small><span>{pulsing ? 'Impulsion' : live?.forced ? 'Maintenu' : CONTACT_LABELS[kind]} · {live?.quality ?? 'Initial'}</span></span>
+      <ContactSymbol kind={kind} closed={closed} /><span className="digital-label"><strong>{label}</strong><small>{tagReference(tag)}</small><span>{pulsing ? t("Impulsion") : live?.forced ? t("Maintenu") : t(CONTACT_LABELS[kind])} · {live?.quality ?? t("Initial")}</span></span>
       <span className="contact-value"><i className="contact-led" />{closed ? '1' : '0'}</span>
     </button>
-    {live?.forced && !pulsing && <button className="release-contact" disabled={!enabled || busy} aria-label={`Libérer le maintien ${tag.name}`} onClick={() => { cancel(); void send(true); }}><LockKeyhole size={11} />Libérer le maintien<RotateCcw size={11} /></button>}
+    {live?.forced && !pulsing && <button className="release-contact" disabled={!enabled || busy} aria-label={t("Libérer le maintien {p0}", { p0: tag.name })} onClick={() => { cancel(); void send(true); }}><LockKeyhole size={11} />{t("Libérer le maintien")}<RotateCcw size={11} /></button>}
     </IoControl>
   </div>;
 }
 
 export function DigitalInputs(props: Controls) {
+  useLocale();
   const tags = props.project.tags.filter(tag => tag.direction === 'input' && tag.data_type === 'BOOL');
   const [filter, setFilter] = useState('');
   const visible = tags.filter(tag => `${tag.id} ${tag.name} ${tagReference(tag)}`.toLocaleLowerCase().includes(filter.toLocaleLowerCase()));
   const equipmentFor = (tag: Tag) => props.project.equipment.find(item => item.bindings.value === tag.id);
   const label = (tag: Tag) => equipmentFor(tag)?.name.replace(/^[^·]*·\s*/, '') ?? tag.name;
   const kind = (tag: Tag): ContactKind => /^(PB\s*·)|pb$/i.test(`${equipmentFor(tag)?.name ?? ''} ${tag.id}`) ? 'pushbutton' : /^(Sélecteur|Manu)\s*·/i.test(equipmentFor(tag)?.name ?? '') || /_request$/.test(tag.id) ? 'switch' : 'contact';
-  return <aside className="test-inputs digital-inputs panel" aria-label="Entrées digitales">
-    <div className="panel-title"><span><Radio size={14} />Entrées digitales</span><span className="subtle-count">{filter ? `${visible.length} / ` : ''}{tags.length}</span></div>
-    <div className="input-filter"><input type="search" aria-label="Filtrer les entrées digitales" placeholder="Repère ou variable…" value={filter} onChange={event => setFilter(event.target.value)} /></div>
+  return <aside className="test-inputs digital-inputs panel" aria-label={t("Entrées digitales")}>
+    <div className="panel-title"><span><Radio size={14} />{t("Entrées digitales")}</span><span className="subtle-count">{filter ? `${visible.length} / ` : ''}{tags.length}</span></div>
+    <div className="input-filter"><input type="search" aria-label={t("Filtrer les entrées digitales")} placeholder={t("Repère ou variable…")} value={filter} onChange={event => setFilter(event.target.value)} /></div>
     <IoPanelStatus reason={ioBlockReason(props.state, props.unavailable)}>
-      Un clic donne une impulsion de 300 ms. Double-cliquez pour maintenir ou libérer.
-    </IoPanelStatus>
+      {t("Un clic donne une impulsion de 300 ms. Double-cliquez pour maintenir ou libérer.")} </IoPanelStatus>
     <div className="digital-controls">{visible.map(tag => <DigitalButton key={tag.id} tag={tag} label={label(tag)} kind={kind(tag)} {...props} />)}</div>
-    {tags.length > 0 && !visible.length && <p className="panel-hint">Aucune entrée correspondante.</p>}
-    {!tags.length && <p className="panel-hint">Aucune entrée digitale déclarée.</p>}
-    <p className="input-footnote">Le clic souris attend 550 ms pour distinguer un double clic. L’impulsion inverse le contact pendant 300 ms simulées. Le serveur gère son retour, même si la vue se ferme.</p>
+    {tags.length > 0 && !visible.length && <p className="panel-hint">{t("Aucune entrée correspondante.")}</p>}
+    {!tags.length && <p className="panel-hint">{t("Aucune entrée digitale déclarée.")}</p>}
+    <p className="input-footnote">{t("Le clic souris attend 550 ms pour distinguer un double clic. L’impulsion inverse le contact pendant 300 ms simulées. Le serveur gère son retour, même si la vue se ferme.")}</p>
   </aside>;
 }
 
 export function AnalogInputs({ project, state, unavailable, onError, onSnapshot }: Controls) {
+  useLocale();
   const tags = project.tags.filter(tag => tag.direction === 'input' && tag.data_type !== 'BOOL');
   const [filter, setFilter] = useState('');
   const visible = tags.filter(tag => `${tag.id} ${tag.name} ${tagReference(tag)}`.toLocaleLowerCase().includes(filter.toLocaleLowerCase()));
-  return <aside className="test-inputs analog-inputs panel" aria-label="Entrées analogiques">
-    <div className="panel-title"><span><ArrowDownLeft size={15} />Entrées analogiques</span><span className="subtle-count">{filter ? `${visible.length} / ` : ''}{tags.length}</span></div>
-    <div className="input-filter"><input type="search" aria-label="Filtrer les entrées analogiques" placeholder="Repère ou variable…" value={filter} onChange={event => setFilter(event.target.value)} /></div>
+  return <aside className="test-inputs analog-inputs panel" aria-label={t("Entrées analogiques")}>
+    <div className="panel-title"><span><ArrowDownLeft size={15} />{t("Entrées analogiques")}</span><span className="subtle-count">{filter ? `${visible.length} / ` : ''}{tags.length}</span></div>
+    <div className="input-filter"><input type="search" aria-label={t("Filtrer les entrées analogiques")} placeholder={t("Repère ou variable…")} value={filter} onChange={event => setFilter(event.target.value)} /></div>
     <IoPanelStatus reason={ioBlockReason(state, unavailable, true)}>
-      {state?.status === 'paused' ? 'Vous pouvez encore forcer une valeur en pause.' : 'Saisissez une valeur puis cliquez sur « Forcer ».'} Libérez-la pour reprendre la mesure simulée.
-    </IoPanelStatus>
+      {state?.status === 'paused' ? t("Vous pouvez encore forcer une valeur en pause.") : t("Saisissez une valeur puis cliquez sur « Forcer ».")} {t("Libérez-la pour reprendre la mesure simulée.")} </IoPanelStatus>
     <div className="analog-controls">{visible.map(tag => {
       const profile = diagnosticProfile(tag, state?.tags[tag.id]);
       return <div className={`analog-control ${state?.tags[tag.id]?.forced ? 'maintained' : ''} ${profile ? 'diagnostic-reading' : ''}`} key={tag.id} data-tag={tag.id}>
       <div className="analog-label"><strong>{tag.name}</strong><span>{tag.data_type}</span></div>
-      <code>{tag.plc_address || tag.plc_symbol || 'Adresse à renseigner'}</code>
-      <div className="analog-reading">{profile ? <><strong>{diagnosticLabel(profile)}</strong><small>Code du profil</small></> : <>{fmt(displayValue(tag, state?.tags[tag.id]?.value ?? tag.initial_value, tag.signal ? 'engineering' : 'native'), 2)}<small>{tag.signal ? engineeringUnit(tag) : tag.unit || tag.data_type}</small>{tag.signal && signalUnit(tag) !== 'native' && <span className="analog-electrical">{fmt(electricalValue(tag, state?.tags[tag.id]?.value ?? tag.initial_value), 2)} {signalUnit(tag)}</span>}</>}</div>
-      {tag.signal && <div className="analog-native">Brut acquis : {fmt(state?.tags[tag.id]?.value ?? tag.initial_value, 2)} {tag.unit || tag.data_type}</div>}
+      <code>{tag.plc_address || tag.plc_symbol || t("Adresse à renseigner")}</code>
+      <div className="analog-reading">{profile ? <><strong>{diagnosticLabel(profile)}</strong><small>{t("Code du profil")}</small></> : <>{fmt(displayValue(tag, state?.tags[tag.id]?.value ?? tag.initial_value, tag.signal ? 'engineering' : 'native'), 2)}<small>{tag.signal ? engineeringUnit(tag) : tag.unit || tag.data_type}</small>{tag.signal && signalUnit(tag) !== 'native' && <span className="analog-electrical">{fmt(electricalValue(tag, state?.tags[tag.id]?.value ?? tag.initial_value), 2)} {signalUnit(tag)}</span>}</>}</div>
+      {tag.signal && <div className="analog-native">{t("Brut acquis :")} {fmt(state?.tags[tag.id]?.value ?? tag.initial_value, 2)} {tag.unit || tag.data_type}</div>}
       {state && <ForceField key={`${tag.id}-${tag.signal?.kind ?? 'native'}`} tag={tag} state={state} unavailable={unavailable} onSnapshot={onSnapshot} onError={onError} />}
-      <div className="analog-range">{tag.min == null ? '…' : fmt(tag.min)} à {tag.max == null ? '…' : fmt(tag.max)} {tag.unit}<span>{state?.tags[tag.id]?.forced ? 'FORCÉ' : state?.tags[tag.id]?.quality ?? 'Initial'}</span></div>
+      <div className="analog-range">{tag.min == null ? '…' : fmt(tag.min)} {t("à")} {tag.max == null ? '…' : fmt(tag.max)} {tag.unit}<span>{state?.tags[tag.id]?.forced ? t("FORCÉ") : state?.tags[tag.id]?.quality ?? t("Initial")}</span></div>
     </div>; })}</div>
-    {tags.length > 0 && !visible.length && <p className="panel-hint">Aucune entrée correspondante.</p>}
+    {tags.length > 0 && !visible.length && <p className="panel-hint">{t("Aucune entrée correspondante.")}</p>}
   </aside>;
 }
 
 export function PlcOutputs({ project, state }: Pick<Controls, 'project' | 'state'>) {
+  useLocale();
   const ids = new Set(project.equipment.filter(item => item.type === 'indicator').map(item => item.bindings.value));
   const tags = project.tags.filter(tag => tag.direction === 'output' && (ids.has(tag.id) || ['run_cmd', 'speed_cmd', 'complete'].includes(tag.id)));
   if (!tags.length) return null;
-  return <div className="plc-output-strip" aria-label="Retours du PLC">{tags.map(tag => <div key={tag.id} className={state?.tags[tag.id]?.value ? 'active' : ''}><span>{tag.name}</span><strong>{fmt(state?.tags[tag.id]?.value ?? tag.initial_value)} {tag.unit}</strong></div>)}</div>;
+  return <div className="plc-output-strip" aria-label={t("Retours du PLC")}>{tags.map(tag => <div key={tag.id} className={state?.tags[tag.id]?.value ? 'active' : ''}><span>{tag.name}</span><strong>{fmt(state?.tags[tag.id]?.value ?? tag.initial_value)} {tag.unit}</strong></div>)}</div>;
 }
