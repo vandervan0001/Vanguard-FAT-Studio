@@ -30,7 +30,7 @@ La version 0.4.0 facilite la préparation et la relecture du banc :
 - **Mes circuits** conserve vos modèles dans le navigateur, avec export et import de la bibliothèque. Chaque insertion crée une copie dont les adresses automate restent à renseigner.
 - **Comparer les versions** aide à reprendre les champs d’un brouillon retrouvé lorsque le projet enregistré a changé, avec un choix explicite pour chaque conflit.
 
-Pour travailler depuis les [sources](https://github.com/vandervan0001/Vanguard-FAT-Studio/archive/refs/heads/main.zip), installez Python 3.12 x64. Le lanceur Windows prépare les dépendances verrouillées au premier démarrage ; sous Linux ou macOS, lancez `bash scripts/start.sh`. Le [guide d’installation](docs/INSTALLATION.md) couvre les mises à jour et les kits hors ligne.
+Pour travailler depuis les [sources](https://github.com/vandervan0001/Vanguard-FAT-Studio/archive/refs/heads/main.zip), installez Python 3.12. Sous Windows x64, le lanceur prépare les dépendances verrouillées au premier démarrage. Sous Linux ou macOS, utilisez un Python adapté à votre architecture (Apple Silicon : ARM64) et lancez `bash scripts/start.sh`. Le [guide d’installation](docs/INSTALLATION.md) couvre les mises à jour et les kits hors ligne.
 
 ## Connecter TIA Portal et PLCSIM
 
