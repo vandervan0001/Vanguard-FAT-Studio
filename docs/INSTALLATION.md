@@ -31,7 +31,7 @@ Python 3.12.10 est épinglé pour reproduire cette livraison ; ce n’est pas un
 
 ## Depuis les sources : Python 3.12
 
-La distribution source et le kit source hors ligne utilisent un Python **3.12 x64 déjà installé**. L’interface compilée est fournie ; Node.js ne sert qu’au développement.
+L’installation depuis les sources nécessite **Python 3.12**. Les étapes Windows ci-dessous et le kit source hors ligne Windows utilisent Python x64. Sous Linux et macOS, utilisez un Python adapté à l’architecture du poste. L’interface compilée est fournie ; Node.js ne sert qu’au développement.
 
 Le nom du paquet est `vanguard-fat-studio`. Après installation, `vanguard-fat-studio --help` et `fat-studio --help` ouvrent le même CLI ; `python -m fat_studio` reste disponible. Le nom de marque ne change ni `%LOCALAPPDATA%\FATStudio`, ni `~/.fat-studio`, ni `FAT_STUDIO_DATA`, ni le contenu des archives déjà créées.
 
