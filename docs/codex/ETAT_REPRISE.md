@@ -1,5 +1,9 @@
 # Vanguard FAT Studio : état de reprise
 
+## Version 0.5.0, 16 décembre 2026
+
+La [note de reprise](sessions/2026-12-16-pid-review-0.5.0.md) et le [guide P&ID](../PID_REVIEW.md) décrivent la revue hors ligne avant FAT.
+
 ## Version 0.4.0, 10 novembre 2026
 
 Le collage des tags Excel, l’explication des débits, les cibles habituelles, la bibliothèque personnelle de circuits et la comparaison des brouillons sont décrits dans la [note 0.4.0](sessions/2026-11-10-ux-0.4.0.md). Les actions préparent des brouillons vérifiés ; la politique de cible et les observations FAT restent distinctes.

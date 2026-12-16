@@ -46,6 +46,10 @@ Runtime versions and transitive dependencies are locked in `requirements.lock`. 
 - **Official Python MCP SDK 2.3.0**, MIT, optional dependency in `requirements-engineering.lock`. Source: https://github.com/modelcontextprotocol/python-sdk.
 - **TIA Portal, TIA Portal Openness and S7-PLCSIM Advanced** are Siemens products. No Siemens installers, DLLs or licence files are redistributed here.
 
+## Interoperable exports
+
+FAT Studio reads AI-PID-Generator 0.1 models and PID-to-Knowledge-Graph 1.0 graphs. The adapter is original FAT Studio code. No files, models, symbol artwork, DEXPI assets or executables from these projects are distributed. See [the pinned upstream references](docs/PID_REVIEW.md#périmètre-et-provenance-amont).
+
 ## Examined but not incorporated
 
 - HistorianRCA (CC BY 4.0): documentary reference only; no dataset, diagram or content asset is copied.

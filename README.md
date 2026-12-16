@@ -23,6 +23,8 @@ Le premier essai utilise une cuve, une pompe et une vanne. Le laboratoire comple
 
 Pour dessiner votre procédé, ouvrez **Circuits et transferts** dans **P&ID → Construire**. Insérez un modèle ou choisissez les équipements d’un transfert : l’aperçu prépare les conduites et leurs paramètres physiques. Revoyez ensuite les associations aux tags dans une même fenêtre. Les diagnostics ouvrent les champs à corriger ; les modifications peuvent être annulées et les brouillons retrouvés après rechargement. [Parcours détaillé](docs/USER_GUIDE.md#7-créer-le-pid-et-ses-variables)
 
+La version 0.5.0 ajoute une [revue P&ID hors ligne](docs/PID_REVIEW.md) : lisez les exports de Scott Duncan et comparez leurs repères à un projet FAT, sans modifier le projet ni connecter le banc.
+
 La version 0.4.0 facilite la préparation et la relecture du banc :
 
 - **Coller des tags Excel** permet de copier un tableau, choisir ses colonnes et relire les variables avant de les ajouter au brouillon.
