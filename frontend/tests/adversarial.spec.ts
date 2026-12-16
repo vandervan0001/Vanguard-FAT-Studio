@@ -422,7 +422,9 @@ test('glisser un symbole, relier ses ports, déplacer et supprimer persiste le v
   await page.mouse.down();
   await page.mouse.move(box.x + box.width / 2 + 75, box.y + 90, { steps: 10 });
   await page.mouse.up();
+  const secondSave = page.waitForResponse(response => response.url().endsWith('/api/project') && response.request().method() === 'PUT');
   await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+  expect((await secondSave).ok()).toBeTruthy();
   await expect(page.getByRole('status')).toContainText('Projet enregistré');
   const moved: Project = await (await request.get('/api/project')).json();
   expect(moved.equipment.find(item => item.id === pumpId)!.position).not.toEqual(position);

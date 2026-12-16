@@ -1,5 +1,15 @@
 # Relire un P&ID avant la FAT
 
+## Dans l’interface depuis la 0.6.0
+
+Essai arrêté, ouvrez **Relire un P&ID** depuis l’**Accueil** ou la barre **Vue procédé**. Cliquez **Voir un exemple** pour une première revue, ou choisissez un export JSON UTF-8 (2 Mio maximum dans l’interface).
+
+La comparaison porte sur le projet affiché, y compris le brouillon non enregistré. Filtrez les candidats, les ambiguïtés ou les repères sans correspondance, puis cherchez un repère par son nom. Le CSV reprend les repères du filtre ; le JSON conserve toutes les observations, la provenance amont et les empreintes. Le rapport indique `browser-draft` pour une empreinte de l’instantané du projet normalisé, ou `json-file` pour celle d’un fichier exporté. Aucune écriture dans le projet, aucune connexion à la CPU. La taille maximum du CLI reste de 16 Mio.
+
+Après la revue, associez les repères vérifiés aux variables dans **Variables & mapping**. Insérez un circuit sur le P&ID et définissez le stimulus, l’observation et le résultat attendu dans **Scénarios**. La démo guidée permet de parcourir ce chemin sans automate : pompe et vanne, montée du niveau, défaut et rétablissement.
+
+## En ligne de commande
+
 Depuis la 0.5.0, FAT Studio peut relire deux exports JSON de Scott Duncan, sur le poste et sans connexion :
 
 - `graph.json` de **PID-to-Knowledge-Graph** (schéma 1.0), pour un P&ID existant ;

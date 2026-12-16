@@ -1,5 +1,9 @@
 # Vanguard FAT Studio : état de reprise
 
+## Version 0.6.0, 16 décembre 2026
+
+Parcours de [revue P&ID dans l’interface](../PID_REVIEW.md) et [note de validation](sessions/2026-12-16-pid-workbench-0.6.0.md). La démo locale affiche le débit et l’action suivante.
+
 ## Version 0.5.0, 16 décembre 2026
 
 La [note de reprise](sessions/2026-12-16-pid-review-0.5.0.md) et le [guide P&ID](../PID_REVIEW.md) décrivent la revue hors ligne avant FAT.

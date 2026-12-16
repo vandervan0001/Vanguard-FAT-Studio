@@ -232,7 +232,7 @@ test('animer un objet par TRUE ou FALSE et rendre une qualité invalide visible'
   await expect(pump).not.toHaveClass(/animation-pulse/);
   await expect(pump).toContainText('Indisponible');
   await pump.screenshot({ path: testInfo.outputPath('public-animation-bad-quality.png') });
-  await page.unroute('**/api/state');
+  await page.unrouteAll({ behavior: 'wait' });
   await expect(pump).toHaveAttribute('data-animation-active', 'true');
   expect(writes).toEqual(['lt101_raw', 'p101_request']);
 });

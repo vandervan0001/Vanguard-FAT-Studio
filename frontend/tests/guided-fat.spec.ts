@@ -139,7 +139,9 @@ test('stimuli analogiques : ingénierie, pourcentage, mA et codes de diagnostic 
   await value.fill('61.3');
   await input.getByRole('button', { name: 'Modifier', exact: true }).click();
   await expect.poll(async () => (await snapshot(request)).tags.lt101_raw.value).toBe(16948);
-  await input.getByRole('slider', { name: 'Pourcentage LT101_Raw' }).press('End');
+  const slider = input.getByRole('slider', { name: 'Pourcentage LT101_Raw' });
+  await expect(slider).toBeEnabled();
+  await slider.press('End');
   await expect(value).toHaveValue('100');
   await input.getByRole('button', { name: 'Modifier', exact: true }).click();
   await expect.poll(async () => (await snapshot(request)).tags.lt101_raw.value).toBe(27648);
@@ -188,6 +190,7 @@ test('un STEP en attente suspend les I/O et défauts, avec arrêt et rapports ac
   await boot(page);
   await page.getByLabel('Scénario', { exact: true }).selectOption('demo-guided-io');
   await page.getByRole('button', { name: 'Démarrer', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Exécuter STEP 1', exact: true })).toBeEnabled();
   expect((await mutation(request, '/force', { tag_id: 'lt201_raw', value: 100 })).ok()).toBeTruthy();
   expect((await mutation(request, '/force', { tag_id: 'p101_request', value: false })).ok()).toBeTruthy();
   expect((await mutation(request, '/fault', { equipment_id: 'P101', kind: 'motor_trip' })).ok()).toBeTruthy();

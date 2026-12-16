@@ -52,6 +52,10 @@ Dans l’instantané, `equipment[id].flow_diagnostic` décrit le dernier cycle c
 
 La bibliothèque de circuits et les versions de départ des brouillons restent dans le stockage local du navigateur, hors politique machine et preuves FAT. Leur reprise utilise `/validate/preview` ; aucun verdict ni observation humaine n’est transféré automatiquement entre essais. Voir [USER_GUIDE.md](USER_GUIDE.md) pour les choix de comparaison et la copie téléchargeable des notes conservées.
 
+## Revue d’un P&ID depuis 0.6.0
+
+`POST /api/pid/review` accepte `{project, source}` : le brouillon de projet complet et le texte JSON UTF-8 de l’export fourni (2 Mio dans l’interface). Le jeton local et le contexte projet/révision/essai sont obligatoires ; la route est refusée si l’essai est en cours ou en pause. Elle renvoie le rapport `fat-studio/pid-review` 1.0 avec inventaire, comparaison et réserves. Aucune sauvegarde, écriture OPC UA ou mutation de l’essai. Voir [la revue P&ID](PID_REVIEW.md).
+
 ## CLI pour les assistants
 
 Depuis la racine du dossier, utiliser le Python de son environnement :
