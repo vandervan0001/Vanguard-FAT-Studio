@@ -247,7 +247,7 @@ export default function App() {
     try { await action(); } catch (error) { setTargetApproval(null); setError(errorMessage(error)); } finally { actionBusy.current = false; setBusy(false); }
   };
 
-  const save = () => act(async () => { const wasPaused = stateRef.current?.status === 'paused' && dirty; await saveProject(); setNotice(wasPaused ? 'Modifications appliquées. Essai précédent conservé ; démarrez un nouvel essai.' : 'Projet enregistré.'); });
+  const save = () => act(async () => { setNotice(''); const wasPaused = stateRef.current?.status === 'paused' && dirty; await saveProject(); setNotice(wasPaused ? 'Modifications appliquées. Essai précédent conservé ; démarrez un nouvel essai.' : 'Projet enregistré.'); });
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {

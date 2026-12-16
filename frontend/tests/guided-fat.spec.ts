@@ -139,7 +139,9 @@ test('stimuli analogiques : ingénierie, pourcentage, mA et codes de diagnostic 
   await value.fill('61.3');
   await input.getByRole('button', { name: 'Modifier', exact: true }).click();
   await expect.poll(async () => (await snapshot(request)).tags.lt101_raw.value).toBe(16948);
-  await input.getByRole('slider', { name: 'Pourcentage LT101_Raw' }).press('End');
+  const slider = input.getByRole('slider', { name: 'Pourcentage LT101_Raw' });
+  await expect(slider).toBeEnabled();
+  await slider.press('End');
   await expect(value).toHaveValue('100');
   await input.getByRole('button', { name: 'Modifier', exact: true }).click();
   await expect.poll(async () => (await snapshot(request)).tags.lt101_raw.value).toBe(27648);
