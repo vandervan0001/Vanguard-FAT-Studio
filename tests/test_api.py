@@ -257,3 +257,32 @@ def test_project_revision_is_returned_for_all_project_replacement_routes(client)
         response = client.post(path, json=payload)
         assert response.status_code == 200
         assert response.headers["X-FAT-Project-Revision"] == client.get("/api/state").json()["project_revision"]
+
+
+def test_pid_review_only_compares_guarded_draft(client):
+    initial = client.get("/api/project")
+    project = initial.json()
+    draft = json.loads(initial.text)
+    draft["equipment"][0]["name"] = "TK-REVUE"
+    state = client.get("/api/state").json()
+    headers = {"X-FAT-Project-ID": project["id"],
+               "X-FAT-Project-Revision": initial.headers["X-FAT-Project-Revision"],
+               "X-FAT-Run-ID": state["run_id"] or ""}
+    source = json.dumps({"schema_version": "1.0", "plant": {"name": "Revue"},
+                         "nodes": [{"type": "Equipment", "id": "tank", "tag": "TK-REVUE", "label": "Cuve"}],
+                         "edges": []})
+    payload = {"source": source, "project": draft}
+    assert client.post("/api/pid/review", json=payload).status_code == 409
+    assert client.post("/api/pid/review", json=payload, headers={**headers, "X-FAT-Token": ""}).status_code == 403
+    assert client.post("/api/pid/review", json=payload, headers={**headers, "X-FAT-Project-Revision": "stale"}).status_code == 409
+    report = client.post("/api/pid/review", json=payload, headers=headers)
+    assert report.status_code == 200
+    assert report.json()["comparison"]["input"] == "browser-draft"
+    assert report.json()["comparison"]["counts"] == {"candidate": 1}
+    assert client.get("/api/project").json() == project
+    assert client.get("/api/state").json()["write_count"] == state["write_count"]
+    assert client.post("/api/pid/review", json={**payload, "source": '{"x":0,"x":1}'}, headers=headers).status_code == 400
+    running = client.post("/api/run/start", json={})
+    assert running.status_code == 200
+    assert client.post("/api/pid/review", json=payload, headers={**headers, "X-FAT-Run-ID": running.json()["run_id"]}).status_code == 409
+    assert client.post("/api/run/stop", json={}).status_code == 200

@@ -1,5 +1,11 @@
 # Changements publics
 
+## 0.6.0, 16 décembre 2026
+
+- Revue P&ID depuis l’accueil et la vue procédé : exemple intégré, lecture de fichiers JSON, rapprochement avec le brouillon, recherche, filtres, provenance et exports JSON / CSV.
+- La démo cuve-pompe-vanne donne la prochaine action et affiche le débit entrant : tester la vanne fermée, le remplissage, un défaut moteur et le rétablissement.
+- Parcours de démarrage en français et en anglais. Aucun accès supplémentaire à un automate, aucun verdict FAT ou mapping généré automatiquement.
+
 ## 0.5.0, 16 décembre 2026
 
 - Revue hors ligne des modèles AI-PID-Generator et des graphes PID-to-Knowledge-Graph : inventaire des repères, réserves, boucles, flux déduits et provenance disponible.

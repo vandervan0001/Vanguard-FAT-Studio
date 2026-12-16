@@ -30,9 +30,9 @@ Le stockage habituel est `%LOCALAPPDATA%\FATStudio` sous Windows et `~/.fat-stud
 | --- | --- |
 | Bandeau supérieur | Mode de contrôle, temps simulé, démarrer/reprendre, pause, arrêt, réinitialisation |
 | Barre du projet | Nom, état enregistré, accueil, annuler/rétablir, nouveau/ouvrir/importer/exporter/enregistrer |
-| **Accueil** | Essayer la démo, créer un procédé ou reprendre le projet courant |
+| **Accueil** | Essayer la démo, relire un P&ID, créer un procédé ou reprendre le projet courant |
 | **Préparer l’essai** | Vérification du brouillon et accès direct aux équipements, variables ou réglages à corriger |
-| **P&ID** | Dessin, pupitre d’entrées, observation des sorties, sélection et suivi de la FAT |
+| **P&ID** | Dessin, [revue d’un export P&ID](PID_REVIEW.md), pupitre d’entrées, observation des sorties, sélection et suivi de la FAT |
 | **Variables & mapping** | Types, sens, valeurs, qualités, associations et identifiants PLC/OPC UA |
 | **Scénarios** | Préparation des FAT pas à pas et des séquences automatiques |
 | **Tendances & rapport** | Courbes, journal, marqueurs, observations, conclusion et exports |

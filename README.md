@@ -5,6 +5,8 @@
 
 # Vanguard FAT Studio
 
+[English quick start](README.en.md)
+
 **Un banc local pour tester un programme PLC avant d’avoir l’installation sous la main.**
 
 Reliez une CPU virtuelle à un procédé simulé. Envoyez vos entrées, suivez les commandes et les retours sur le P&ID, puis rejouez le scénario ou déroulez la FAT pas à pas. Le code du banc est gratuit et sous [licence MIT](LICENSE).
@@ -15,15 +17,17 @@ Reliez une CPU virtuelle à un procédé simulé. Envoyez vos entrées, suivez l
 
 ## Essayer sans Siemens
 
-1. Sous Windows, [téléchargez le portable 0.4.0](https://github.com/vandervan0001/Vanguard-FAT-Studio/releases/tag/v0.4.0) et extrayez tout le ZIP dans un nouveau dossier. Python est inclus.
-2. Ouvrez le dossier **Vanguard-FAT-Studio**, puis double-cliquez sur **Vanguard-FAT-Studio.cmd**. La démo fonctionne sans automate ni TIA Portal.
-3. Dans [le banc local](http://127.0.0.1:8765), choisissez **Essayer la démo** sur l’accueil, puis **Démarrer**. Ouvrez la vanne, mettez la pompe en marche et observez le niveau. Le bandeau propose aussi un défaut moteur à essayer.
+1. Avec Python 3.12, ouvrez le projet depuis les [sources](https://github.com/vandervan0001/Vanguard-FAT-Studio/archive/refs/heads/main.zip). Sous Windows, lancez **Start-FAT.cmd**. Sous Linux ou macOS, lancez `bash scripts/start.sh`. Le navigateur ouvre le [banc local](http://127.0.0.1:8765).
+2. Sur l’accueil, cliquez **Essayer la démo**, puis **Démarrer**. Démarrez la pompe vanne fermée : le débit reste nul. Ouvrez la vanne et observez le débit et le niveau. Injectez un défaut moteur, puis rétablissez-le.
+3. Arrêtez l’essai et ouvrez **Tendances & rapport** pour retrouver les événements et ajouter votre observation. L’essai ne demande ni automate, ni TIA Portal, ni clé IA.
+
+Le [portable Windows 0.4.0](https://github.com/vandervan0001/Vanguard-FAT-Studio/releases/tag/v0.4.0) permet toujours d’essayer la démo sans installer Python. Pour la revue P&ID en interface, prenez les sources 0.6.0 ou plus récentes.
 
 Le premier essai utilise une cuve, une pompe et une vanne. Le laboratoire complet reste disponible dans **Ouvrir** avec trois cuves, quatre pompes, huit vannes et 75 variables. Ses scénarios préparés permettent d’essayer des transferts, des défauts et des stimuli analogiques.
 
 Pour dessiner votre procédé, ouvrez **Circuits et transferts** dans **P&ID → Construire**. Insérez un modèle ou choisissez les équipements d’un transfert : l’aperçu prépare les conduites et leurs paramètres physiques. Revoyez ensuite les associations aux tags dans une même fenêtre. Les diagnostics ouvrent les champs à corriger ; les modifications peuvent être annulées et les brouillons retrouvés après rechargement. [Parcours détaillé](docs/USER_GUIDE.md#7-créer-le-pid-et-ses-variables)
 
-La version 0.5.0 ajoute une [revue P&ID hors ligne](docs/PID_REVIEW.md) : lisez les exports de Scott Duncan et comparez leurs repères à un projet FAT, sans modifier le projet ni connecter le banc.
+Vous avez déjà un plan ? À l’accueil ou dans **Vue procédé**, cliquez **Relire un P&ID**. Essayez l’exemple intégré ou choisissez un export JSON. Cherchez les repères et les réserves, puis exportez le rapport complet ou la liste filtrée. [Formats, limites et commandes](docs/PID_REVIEW.md)
 
 La version 0.4.0 facilite la préparation et la relecture du banc :
 

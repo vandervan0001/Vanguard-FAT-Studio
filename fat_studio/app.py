@@ -33,6 +33,7 @@ from .tabular_mapping import analyze_table, preview_table
 from .known_targets import known_targets, preview_known_target, check_known_target
 from .models import PreparedAction, Project, validate_project
 from .opcua_browser import browse_metadata
+from .pid_review import preview_pid
 from .reporting import csv_stream, html_report, json_stream
 from .runtime import RunConflict, Runtime
 from .security import MachinePolicy, TargetDenied
@@ -98,6 +99,11 @@ class MappingRequest(Payload):
 class MappingPreviewRequest(MappingRequest):
     project: Project
     mode: Literal["merge", "replace"] = "merge"
+
+
+class PidReviewRequest(Payload):
+    source: str = Field(min_length=1, max_length=2 * 1024 * 1024)
+    project: Project
 
 
 class TableRequest(Payload):
@@ -510,6 +516,11 @@ def create_app(data_dir: Path | None = None, *, adapter_factory=None) -> FastAPI
     async def validate_preview(project: Project, request: Request):
         guard_preview(request, project)
         return {**validate_draft(project), "project": project.model_dump(mode="json")}
+
+    @app.post("/api/pid/review")
+    async def pid_review_preview(body: PidReviewRequest, request: Request):
+        guard_preview(request, body.project, idle=True)
+        return preview_pid(body.source, body.project)
 
     @app.post("/api/mapping/preview")
     async def mapping_preview(body: MappingPreviewRequest, request: Request):
