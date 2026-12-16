@@ -21,7 +21,7 @@ const EXAMPLE = JSON.stringify({
   issues: [{ severity: 'warning', message: 'Sens de la conduite L-01 à confirmer sur le plan.' }],
 }, null, 2);
 
-const MATCH = { not_found: 'Sans correspondance', ambiguous: 'Ambigu', candidate: 'Candidat à vérifier' } as const;
+const MATCH = { not_found: 'Absent du projet', ambiguous: 'Ambigu', candidate: 'Candidat à vérifier' } as const;
 type Match = keyof typeof MATCH;
 type Entry = { tag: string; category: 'equipment' | 'instrument'; ref: string; match: Match; fat_candidates: string[]; sheets?: unknown; provenance?: unknown };
 type Review = {
