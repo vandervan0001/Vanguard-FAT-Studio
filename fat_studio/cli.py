@@ -56,6 +56,13 @@ def _new_project(args) -> int:
     return 0
 
 
+def _pid_review(args) -> int:
+    from .pid_review import review_pid
+
+    print(json.dumps(review_pid(args.source, args.project), ensure_ascii=False, indent=2, allow_nan=False))
+    return 0
+
+
 def _archive_create(args) -> int:
     from .archive import export_archive
     from .storage import Store
@@ -259,6 +266,10 @@ def parser() -> argparse.ArgumentParser:
     archive_restore.add_argument("file", type=Path)
     archive_restore.add_argument("--output", type=Path, required=True)
     archive_restore.set_defaults(handler=_archive_restore)
+    review = commands.add_parser("pid-review", help="Relire hors ligne un export P&ID, sans modifier le projet")
+    review.add_argument("source", type=Path, help="graph.json de PID-to-Knowledge-Graph ou model.json du générateur")
+    review.add_argument("--project", type=Path, help="Export JSON FAT Studio, facultatif")
+    review.set_defaults(handler=_pid_review)
     authorize = commands.add_parser("authorize-target", help="Autoriser une cible virtuelle dans la politique du poste")
     authorize.add_argument("--endpoint", required=True)
     authorize.add_argument("--application-uri", required=True)

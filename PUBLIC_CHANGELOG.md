@@ -1,5 +1,11 @@
 # Changements publics
 
+## 0.5.0, 16 décembre 2026
+
+- Revue hors ligne des modèles AI-PID-Generator et des graphes PID-to-Knowledge-Graph : inventaire des repères, réserves, boucles, flux déduits et provenance disponible.
+- Comparaison facultative avec un export FAT : candidats, ambiguïtés et repères sans correspondance. Le rapport conserve les empreintes des fichiers et ne vaut pas approbation d'ingénierie.
+- Voir [le guide et les décisions de réutilisation](docs/PID_REVIEW.md). Aucun changement des échanges OPC UA ni du format de projet.
+
 ## 0.4.0, 10 novembre 2026
 
 - Collage de cellules Excel et import de tableaux CSV/TSV avec choix du séparateur, correspondance des colonnes modifiable et erreurs par ligne. Le sens et le type restent explicites, avec une valeur commune possible lorsqu’une colonne manque. L’aperçu conserve la fusion par identifiant et les contrôles des tags utilisés ; les nouvelles variables n’autorisent pas l’écriture par défaut.

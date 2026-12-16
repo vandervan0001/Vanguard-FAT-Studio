@@ -80,9 +80,9 @@ Cette étape concerne le développeur sur **Windows x64 avec Python 3.12**. Part
 ```powershell
 .\.venv\Scripts\python.exe public_distribution.py check
 .\.venv\Scripts\python.exe -m build --wheel --no-isolation
-.\.venv\Scripts\python.exe public_distribution.py check-wheel dist\vanguard_fat_studio-0.4.0-py3-none-any.whl
+.\.venv\Scripts\python.exe public_distribution.py check-wheel dist\vanguard_fat_studio-0.5.0-py3-none-any.whl
 .\.venv\Scripts\python.exe -m pip download --disable-pip-version-check --only-binary=:all: --no-deps --dest D:\FAT-Build\wheels -r requirements.lock
-.\.venv\Scripts\python.exe scripts/build-portable.py --wheel dist\vanguard_fat_studio-0.4.0-py3-none-any.whl --wheelhouse D:\FAT-Build\wheels --output D:\Livraison\Vanguard-FAT-Studio-Portable
+.\.venv\Scripts\python.exe scripts/build-portable.py --wheel dist\vanguard_fat_studio-0.5.0-py3-none-any.whl --wheelhouse D:\FAT-Build\wheels --output D:\Livraison\Vanguard-FAT-Studio-Portable
 ```
 
 `build-portable.py` télécharge uniquement l’archive Python officielle épinglée si elle n’est pas déjà fournie avec `--python-archive CHEMIN`. Il vérifie sa taille et son SHA-256 avant extraction. Le dossier des wheels doit contenir exactement les paquets et versions de `requirements.lock`. L’installation utilise ces fichiers avec `--no-index --no-deps` ; les paquets ne sont pas cherchés sur un index pendant l’assemblage. L’archive Python peut aussi être transférée en amont pour une construction hors ligne.
